@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ subject }}</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 680px;
+      margin: 30px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border: 1px solid #e5e7eb;
+    }
+    .header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      color: #ffffff;
+      padding: 32px 28px;
+      text-align: left;
+    }
+    .header h1 {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .header p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    .content {
+      padding: 28px;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #111827;
+      margin-top: 24px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+    }
+    .project-card {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .project-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .project-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1e40af;
+      margin: 0;
+    }
+    .project-link {
+      font-size: 12px;
+      color: #3b82f6;
+      text-decoration: none;
+    }
+    .project-link:hover {
+      text-decoration: underline;
+    }
+    .bullet-list {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+    .bullet-list li {
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #374151;
+    }
+    .tag-container {
+      margin-top: 10px;
+    }
+    .tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #3730a3;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 6px;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    .skill-tag {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #065f46;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-right: 8px;
+      margin-bottom: 6px;
+      font-weight: 600;
+      border: 1px solid #a7f3d0;
+    }
+    .empty-state {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    .trend-card {
+      background: #ffffff;
+      border-left: 4px solid #3b82f6;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border-top: 1px solid #f1f5f9;
+      border-right: 1px solid #f1f5f9;
+      border-bottom: 1px solid #f1f5f9;
+      border-radius: 0 8px 8px 0;
+    }
+    .trend-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 0 0 6px 0;
+    }
+    .trend-desc {
+      font-size: 13px;
+      color: #475569;
+      margin: 0 0 8px 0;
+    }
+    .domain-card {
+      background: #fdf4ff;
+      border: 1px solid #f5d0fe;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .domain-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #86198f;
+      margin: 0 0 6px 0;
+    }
+    .footer {
+      background: #f9fafb;
+      padding: 20px 28px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 12px;
+      color: #6b7280;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚀 Resume Buddy Sync</h1>
+      <p>Target Domain: <strong>{{ target_field }}</strong> &bull; Generated on {{ run_time }}</p>
+    </div>
+
+    <div class="content">
+      <!-- NEW PROJECTS & RESUME ADDITIONS -->
+      <div class="section-title">📦 New GitHub Projects & Resume Bullets</div>
+      
+      {% if projects and projects|length > 0 %}
+        {% for proj in projects %}
+          <div class="project-card">
+            <div class="project-header">
+              <h3 class="project-title">{{ proj.project_name }}</h3>
+              {% if proj.repo_url %}
+                <a href="{{ proj.repo_url }}" class="project-link" target="_blank">View Repo &rarr;</a>
+              {% endif %}
+            </div>
+
+            <ul class="bullet-list">
+              {% for bullet in proj.bullets %}
+                <li>{{ bullet }}</li>
+              {% endfor %}
+            </ul>
+
+            {% if proj.technologies_used %}
+              <div class="tag-container">
+                {% for tech in proj.technologies_used %}
+                  <span class="tag">{{ tech }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <strong>No new projects found on GitHub since last run.</strong><br>
+          Your tracked repositories are completely in sync with your baseline.
+        </div>
+      {% endif %}
+
+      <!-- NEW SKILLS TO INSERT -->
+      {% if new_skills and new_skills|length > 0 %}
+        <div class="section-title">💡 Newly Demonstrated Skills to Add</div>
+        <div style="margin-bottom: 24px;">
+          {% for skill in new_skills %}
+            <span class="skill-tag">+ {{ skill }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- INDUSTRY TRENDS -->
+      {% if trends and trends|length > 0 %}
+        <div class="section-title">📈 Emerging Industry Trends ({{ target_field }})</div>
+        {% for trend in trends %}
+          <div class="trend-card">
+            <h4 class="trend-title">{{ trend.trend_title }}</h4>
+            <p class="trend-desc">{{ trend.description }}</p>
+            <div style="font-size: 12px; color: #64748b; margin-bottom: 6px;">
+              <strong>Relevance:</strong> {{ trend.relevance_to_field }}
+            </div>
+            {% if trend.key_technologies %}
+              <div class="tag-container">
+                {% for tech in trend.key_technologies %}
+                  <span class="tag">{{ tech }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <!-- DOMAINS WORTH EXPLORING -->
+      {% if domains and domains|length > 0 %}
+        <div class="section-title">🔭 Recommended Domains & Project Ideas</div>
+        {% for domain in domains %}
+          <div class="domain-card">
+            <h4 class="domain-title">{{ domain.domain_name }}</h4>
+            <p style="font-size: 13px; color: #4a044e; margin: 0 0 8px 0;">{{ domain.why_worth_exploring }}</p>
+            {% if domain.suggested_project_ideas %}
+              <div style="font-size: 12px; font-weight: 600; color: #701a75; margin-bottom: 4px;">Suggested Project Idea:</div>
+              <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #581c87;">
+                {% for idea in domain.suggested_project_ideas %}
+                  <li>{{ idea }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="footer">
+      Generated automatically by <strong>Resume Buddy</strong>. Edit your Google Doc to insert these additions.
+    </div>
+  </div>
+</body>
+</html>

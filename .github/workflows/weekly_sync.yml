@@ -1,0 +1,78 @@
+name: Resume Buddy Scheduled Sync
+
+on:
+  schedule:
+    # Runs every Monday at 09:00 UTC (02:30 AM PST / 02:30 PM IST)
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run in dry-run mode (preview only, no email sent)'
+        required: false
+        type: boolean
+        default: false
+      include_existing:
+        description: 'Treat all existing repositories as new'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Restore SQLite State Database Cache
+        uses: actions/cache@v4
+        with:
+          path: resume_buddy.db
+          key: resume-buddy-state-${{ github.run_id }}
+          restore-keys: |
+            resume-buddy-state-
+
+      - name: Run Resume Buddy
+        env:
+          GITHUB_USERNAME: ${{ secrets.RESUME_BUDDY_GITHUB_USERNAME || github.repository_owner }}
+          GITHUB_TOKEN: ${{ secrets.RESUME_BUDDY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          GOOGLE_DOC_ID: ${{ secrets.GOOGLE_DOC_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
+          TARGET_FIELD: ${{ vars.TARGET_FIELD || 'Full-Stack Software Engineering' }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "${{ github.event.inputs.include_existing }}" = "true" ]; then
+            ARGS="$ARGS --include-existing"
+          fi
+          python -m resume_buddy.cli run $ARGS
+
+      - name: Persist Updated State Database
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: resume_buddy.db
+          key: resume-buddy-state-${{ github.run_id }}

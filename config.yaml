@@ -1,0 +1,24 @@
+app:
+  name: "Resume Buddy"
+  target_field: "Full-Stack Software Engineering"
+  state_db_path: "resume_buddy.db"
+
+google_docs:
+  headings:
+    projects: "Projects"
+    skills: "Skills"
+
+github:
+  skip_forks: true
+  skip_archived: true
+  max_repos_to_scan: 50
+
+llm:
+  provider: "gemini"
+  model: "gemini-2.5-flash"
+  max_retries: 2
+  retry_delay_seconds: 2.0
+
+email:
+  subject_prefix: "[Resume Buddy]"
+  send_error_notifications: true

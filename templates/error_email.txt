@@ -1,0 +1,11 @@
+===================================================================
+⚠️ RESUME BUDDY PIPELINE ERROR ALERT
+===================================================================
+Run Time:      {{ run_time }}
+Failed Step:   {{ error_step }}
+
+Error Details:
+{{ error_details }}
+
+Please check your credentials or API quotas in your .env file.
+===================================================================

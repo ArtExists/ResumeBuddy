@@ -1,0 +1,64 @@
+===================================================================
+🚀 RESUME BUDDY SYNC REPORT
+===================================================================
+Target Domain: {{ target_field }}
+Run Time:      {{ run_time }}
+
+-------------------------------------------------------------------
+📦 NEW GITHUB PROJECTS & RESUME BULLETS
+-------------------------------------------------------------------
+{% if projects and projects|length > 0 %}
+{% for proj in projects %}
+* {{ proj.project_name }}{% if proj.repo_url %} ({{ proj.repo_url }}){% endif %}
+  Technologies: {{ proj.technologies_used | join(', ') }}
+  Drafted Bullets:
+{% for bullet in proj.bullets %}
+    - {{ bullet }}
+{% endfor %}
+
+{% endfor %}
+{% else %}
+No new projects found on GitHub since last run.
+Your tracked repositories are in sync with your baseline.
+{% endif %}
+
+{% if new_skills and new_skills|length > 0 %}
+-------------------------------------------------------------------
+💡 NEWLY DEMONSTRATED SKILLS TO ADD
+-------------------------------------------------------------------
+{% for skill in new_skills %}
++ {{ skill }}
+{% endfor %}
+
+{% endif %}
+{% if trends and trends|length > 0 %}
+-------------------------------------------------------------------
+📈 EMERGING INDUSTRY TRENDS ({{ target_field }})
+-------------------------------------------------------------------
+{% for trend in trends %}
+* {{ trend.trend_title }}
+  Description: {{ trend.description }}
+  Relevance:   {{ trend.relevance_to_field }}
+  Key Tech:    {{ trend.key_technologies | join(', ') }}
+
+{% endfor %}
+{% endif %}
+{% if domains and domains|length > 0 %}
+-------------------------------------------------------------------
+🔭 RECOMMENDED DOMAINS & PROJECT IDEAS
+-------------------------------------------------------------------
+{% for domain in domains %}
+* {{ domain.domain_name }}
+  Why Explore: {{ domain.why_worth_exploring }}
+{% if domain.suggested_project_ideas %}
+  Project Ideas:
+{% for idea in domain.suggested_project_ideas %}
+    - {{ idea }}
+{% endfor %}
+{% endif %}
+
+{% endfor %}
+{% endif %}
+===================================================================
+Generated automatically by Resume Buddy.
+===================================================================
