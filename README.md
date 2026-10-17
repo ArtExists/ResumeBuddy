@@ -217,7 +217,24 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-### 2. Verify Email Credentials
+### 2. Launch the Streamlit Web App (Recommended for UI & Others)
+
+To launch the interactive web interface where you or other users can enter their GitHub username, Google Doc ID, Target Field, and email:
+
+```bash
+streamlit run app.py
+```
+
+Features in the Streamlit App:
+- 📱 **Interactive Inputs**: Enterable GitHub username, token, Google Doc ID, Service Account credentials (file upload or inline paste), and Gemini API key.
+- 📋 **Copyable Bullet Points**: Ready-to-copy Google XYZ-formula bullet points for your resume.
+- 💡 **Extracted Skills**: Visual badges and comma-separated text ready to insert into your resume.
+- 📈 **Industry Trends & Next Project Ideas**: Interactive cards tailored to the target role.
+- 📧 **Full Email Preview**: Interactive rendered HTML email preview iframe.
+
+---
+
+### 3. Verify Email Credentials (CLI)
 
 ```bash
 python -m resume_buddy.cli test-email
