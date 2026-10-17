@@ -246,17 +246,23 @@ def run_pipeline(
     )
 
     email_sent = False
-    if send_email and cfg.email.user and cfg.email.password and cfg.email.notification_email:
-        status_container.info(f"Delivering email to '{cfg.email.notification_email}'...")
-        subject_status = f"{len(update_output.projects)} New Project(s)" if detection.has_new_repos else "No New Projects"
-        subject = f"{cfg.email.subject_prefix} {subject_status} | Trends for {cfg.app.target_field}"
-        emailer.send_email(
-            subject=subject,
-            html_content=html_body,
-            text_content=text_body,
-            dry_run=False,
-        )
-        email_sent = True
+    if send_email:
+        if cfg.email.user and cfg.email.password and cfg.email.notification_email:
+            status_container.info(f"Delivering email to '{cfg.email.notification_email}'...")
+            subject_status = f"{len(update_output.projects)} New Project(s)" if detection.has_new_repos else "No New Projects"
+            subject = f"{cfg.email.subject_prefix} {subject_status} | Trends for {cfg.app.target_field}"
+            emailer.send_email(
+                subject=subject,
+                html_content=html_body,
+                text_content=text_body,
+                dry_run=False,
+            )
+            email_sent = True
+        else:
+            status_container.warning(
+                "Email delivery skipped: SMTP credentials are not configured on this instance. "
+                "You can view the complete rendered report in the 'Email Preview' tab."
+            )
 
     # Record state if new repositories found and not preview
     if detection.has_new_repos and not include_existing:
@@ -387,6 +393,12 @@ def main():
 
         # Section 4: Email Delivery
         st.subheader("4. Email Notification (Optional)")
+        smtp_configured = bool(default_cfg.email.user and default_cfg.email.password)
+        if smtp_configured:
+            st.caption("Instance SMTP delivery is configured.")
+        else:
+            st.caption("Instance SMTP is not configured. Email preview will still be generated in the dashboard.")
+
         notif_email = st.text_input(
             "Recipient Email",
             value=default_cfg.email.notification_email or "",
