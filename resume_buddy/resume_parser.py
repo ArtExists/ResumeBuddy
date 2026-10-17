@@ -11,9 +11,6 @@ import re
 from pathlib import Path
 from typing import Optional
 
-import docx
-from pypdf import PdfReader
-
 from resume_buddy.docs_client import ResumeDocument
 
 # Common resume section headers to look for
@@ -41,6 +38,14 @@ STANDARD_HEADINGS = [
 
 def extract_text_from_pdf(file_bytes: bytes) -> str:
     """Extract plain text from PDF bytes using pypdf."""
+    try:
+        from pypdf import PdfReader
+    except ImportError as exc:
+        raise ImportError(
+            "The 'pypdf' package is required to parse PDF resumes. "
+            "Please install it using: pip install pypdf"
+        ) from exc
+
     reader = PdfReader(io.BytesIO(file_bytes))
     page_texts: list[str] = []
     for page in reader.pages:
@@ -52,6 +57,14 @@ def extract_text_from_pdf(file_bytes: bytes) -> str:
 
 def extract_text_from_docx(file_bytes: bytes) -> str:
     """Extract plain text from DOCX bytes including paragraphs and tables."""
+    try:
+        import docx
+    except ImportError as exc:
+        raise ImportError(
+            "The 'python-docx' package is required to parse DOCX resumes. "
+            "Please install it using: pip install python-docx"
+        ) from exc
+
     doc = docx.Document(io.BytesIO(file_bytes))
     elements: list[str] = []
 

@@ -105,7 +105,7 @@ def test_parse_pdf_file(mocker):
     mock_reader = mocker.MagicMock()
     mock_reader.pages = [mock_page1]
 
-    mocker.patch("resume_buddy.resume_parser.PdfReader", return_value=mock_reader)
+    mocker.patch("pypdf.PdfReader", return_value=mock_reader)
 
     doc = parse_resume_file(b"%PDF-1.4...", "alex_resume.pdf")
     assert doc.title == "alex_resume"
