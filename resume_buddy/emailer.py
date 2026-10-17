@@ -165,13 +165,23 @@ class Emailer:
                     attempt,
                     self.max_retries,
                 )
-                with smtplib.SMTP(self.config.host, self.config.port, timeout=20.0) as server:
+                # Select SSL (port 465) or STARTTLS (port 587/25)
+                if self.config.port == 465:
+                    server_factory = smtplib.SMTP_SSL(self.config.host, self.config.port, timeout=20.0)
+                else:
+                    server_factory = smtplib.SMTP(self.config.host, self.config.port, timeout=20.0)
+
+                with server_factory as server:
                     server.ehlo()
-                    server.starttls()
-                    server.ehlo()
+                    if self.config.port != 465:
+                        server.starttls()
+                        server.ehlo()
 
                     if self.config.user and self.config.password:
-                        server.login(self.config.user, self.config.password)
+                        # Clean user and strip spaces (Google displays App Passwords with spaces like 'abcd efgh ijkl mnop')
+                        user = self.config.user.strip()
+                        password = self.config.password.replace(" ", "").strip()
+                        server.login(user, password)
 
                     server.send_message(msg)
                     logger.info("Email delivered successfully to %s", to_email)
@@ -179,7 +189,19 @@ class Emailer:
 
             except smtplib.SMTPAuthenticationError as e:
                 logger.error("SMTP Authentication failed: %s", e)
-                raise EmailAuthError(f"SMTP authentication failed: {e}") from e
+                raise EmailAuthError(
+                    f"SMTP authentication failed: {e}. "
+                    "For Gmail, note that standard account passwords are not accepted. "
+                    "You must use a 16-character Google App Password (generated at https://myaccount.google.com/apppasswords)."
+                ) from e
+            except smtplib.SMTPServerDisconnected as e:
+                last_exception = e
+                logger.warning(
+                    "SMTP connection closed on attempt %d: %s. "
+                    "(Note: Gmail terminates connections immediately if a standard account password is used instead of a 16-character App Password).",
+                    attempt,
+                    e,
+                )
             except Exception as e:
                 last_exception = e
                 logger.warning("SMTP delivery attempt %d failed: %s", attempt, e)
@@ -188,5 +210,6 @@ class Emailer:
                 time.sleep(self.backoff_factor ** attempt)
 
         raise EmailDeliveryError(
-            f"Failed to deliver email after {self.max_retries} attempts: {last_exception}"
+            f"Failed to deliver email after {self.max_retries} attempts: {last_exception}. "
+            "If using Gmail, ensure 2-Step Verification is enabled and you generated a 16-character App Password at https://myaccount.google.com/apppasswords."
         ) from last_exception

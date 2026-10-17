@@ -48,7 +48,7 @@ class GeminiProvider(LLMProvider):
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.8-flash",
         max_retries: int = 2,
         retry_delay_seconds: float = 2.0,
     ) -> None:
@@ -122,6 +122,16 @@ class GeminiProvider(LLMProvider):
                 err_str = str(e).lower()
                 if "api key" in err_str or "unauthenticated" in err_str or "401" in err_str:
                     raise LLMAuthError(f"Gemini API authentication failed: {e}") from e
+
+                # If search grounding failed due to quota/429/plan, fall back without search tool
+                if tools and ("quota" in err_str or "resource_exhausted" in err_str or "429" in err_str):
+                    logger.warning(
+                        "Search grounding quota exceeded or not permitted on current plan. Falling back to direct model knowledge."
+                    )
+                    tools = None
+                    config_args.pop("tools", None)
+                    gen_config = types.GenerateContentConfig(**config_args) if config_args else None
+                    continue
 
                 logger.warning(
                     "Gemini API call failed on attempt %d: %s",

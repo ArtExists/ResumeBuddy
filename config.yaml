@@ -15,7 +15,7 @@ github:
 
 llm:
   provider: "gemini"
-  model: "gemini-2.5-flash"
+  model: "gemini-3.8-flash"
   max_retries: 2
   retry_delay_seconds: 2.0
 
