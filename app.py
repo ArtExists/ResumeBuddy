@@ -146,11 +146,29 @@ st.markdown(
 
 
 def get_default_config() -> Config:
-    """Load default config from environment or yaml."""
+    """Load default config from environment, yaml, or st.secrets."""
     try:
-        return load_config()
+        cfg = load_config()
     except Exception:
-        return Config()
+        cfg = Config()
+
+    # Fallback to Streamlit secrets if running in cloud (e.g. share.streamlit.io)
+    try:
+        if hasattr(st, "secrets") and st.secrets:
+            if not cfg.llm.api_key and "GEMINI_API_KEY" in st.secrets:
+                cfg.llm.api_key = str(st.secrets["GEMINI_API_KEY"])
+            if not cfg.github.token and "GITHUB_TOKEN" in st.secrets:
+                cfg.github.token = str(st.secrets["GITHUB_TOKEN"])
+            if not cfg.email.user and "SMTP_USER" in st.secrets:
+                cfg.email.user = str(st.secrets["SMTP_USER"])
+            if not cfg.email.password and "SMTP_PASSWORD" in st.secrets:
+                cfg.email.password = str(st.secrets["SMTP_PASSWORD"])
+            if not cfg.email.notification_email and "NOTIFICATION_EMAIL" in st.secrets:
+                cfg.email.notification_email = str(st.secrets["NOTIFICATION_EMAIL"])
+    except Exception:
+        pass
+
+    return cfg
 
 
 def run_pipeline(
