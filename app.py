@@ -40,7 +40,8 @@ from resume_buddy.state import StateManager
 logger = logging.getLogger("resume_buddy_app")
 
 st.set_page_config(
-    page_title="ResumeBuddy",
+    page_title="Resume Buddy",
+    page_icon="🚀",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -49,11 +50,14 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    /* Gradient Header */
     .main-title {
-        font-size: 2rem;
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 0.25rem;
+        font-size: 2.2rem;
+        font-weight: 800;
+        background: linear-gradient(90deg, #1e40af, #3b82f6, #06b6d4);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.2rem;
     }
     .sub-title {
         color: #475569;
@@ -263,7 +267,7 @@ def run_pipeline(
 def main():
     default_cfg = get_default_config()
 
-    st.markdown('<div class="main-title">ResumeBuddy</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-title">🚀 Resume Buddy</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="sub-title">Connect your GitHub profile, parse project achievements into bullet points, optimize descriptions for ATS filters, and explore market trends.</div>',
         unsafe_allow_html=True,
