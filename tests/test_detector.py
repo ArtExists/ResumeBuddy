@@ -96,3 +96,25 @@ def test_subsequent_run_with_new_repo_detected(test_detector_setup):
     assert len(result.new_repositories) == 1
     assert result.new_repositories[0].id == 202
     assert result.new_repositories[0].name == "proj-new"
+
+
+def test_subsequent_run_with_include_existing_treats_all_as_new(test_detector_setup):
+    """On subsequent runs when include_existing=True, treat all current repositories as new."""
+    state_mgr, detector = test_detector_setup
+
+    repos = [
+        Repository(id=101, name="proj-a", full_name="user/proj-a", html_url="https://github.com/user/proj-a"),
+        Repository(id=102, name="proj-b", full_name="user/proj-b", html_url="https://github.com/user/proj-b"),
+    ]
+
+    # First run establishes baseline with 101 and 102
+    detector.detect(repos, include_existing=False)
+    assert len(state_mgr.get_seen_repo_ids()) == 2
+
+    # Subsequent run WITH include_existing=True
+    subsequent_result = detector.detect(repos, include_existing=True)
+
+    assert subsequent_result.is_first_run is False
+    assert subsequent_result.has_new_repos is True
+    assert len(subsequent_result.new_repositories) == 2
+    assert [r.id for r in subsequent_result.new_repositories] == [101, 102]

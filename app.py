@@ -337,7 +337,18 @@ def main():
         include_existing = st.checkbox(
             "Scan all existing repos as new",
             value=False,
-            help="Check this to treat existing repositories as new projects instead of establishing a baseline.",
+            help="Forces all existing GitHub repositories to be treated as brand-new projects, ignoring previous baseline history.",
+        )
+
+        st.subheader("6. Instance & State Management")
+        curr_state_mgr = StateManager(default_cfg.app.state_db_path)
+        seen_count = len(curr_state_mgr.get_seen_repo_ids())
+        st.caption(f"💾 **Current DB Instance**: `{default_cfg.app.state_db_path}` ({seen_count} tracked repo{'s' if seen_count != 1 else ''})")
+
+        clear_instance_btn = st.button(
+            "🗑️ Clear Instance / Reset State",
+            help="Completely reset the SQLite database, removing all baseline repositories and run history.",
+            use_container_width=True,
         )
 
         st.markdown("---")
@@ -346,6 +357,15 @@ def main():
     # Session state initialization
     if "results" not in st.session_state:
         st.session_state["results"] = None
+
+    # Handle Clear Instance
+    if clear_instance_btn:
+        curr_state_mgr = StateManager(default_cfg.app.state_db_path)
+        curr_state_mgr.reset_state()
+        st.session_state["results"] = None
+        st.toast("Instance cleared! Database reset to initial state.", icon="🗑️")
+        st.success("✅ Instance reset! All tracked repositories and run history have been completely cleared.")
+        st.rerun()
 
     # Handle Run
     if run_button:

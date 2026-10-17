@@ -71,8 +71,9 @@ def build_parser() -> argparse.ArgumentParser:
     # Command: test-email
     subparsers.add_parser("test-email", help="Send a test email to verify SMTP credentials.")
 
-    # Command: reset-state
+    # Command: reset-state / clear-instance
     subparsers.add_parser("reset-state", help="Reset SQLite database (clear seen repos and run history).")
+    subparsers.add_parser("clear-instance", help="Reset/clear the SQLite database instance completely.")
 
     # Command: summary
     subparsers.add_parser("summary", help="Display current tracking state and last run metadata.")
@@ -173,7 +174,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return cmd_run(args)
     elif args.command == "test-email":
         return cmd_test_email(args)
-    elif args.command == "reset-state":
+    elif args.command in ("reset-state", "clear-instance"):
         return cmd_reset_state(args)
     elif args.command == "summary":
         return cmd_summary(args)

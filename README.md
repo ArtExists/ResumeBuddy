@@ -257,15 +257,17 @@ python -m resume_buddy.cli run
 ```
 *On the first run, stores all existing repositories as baseline. On subsequent runs, detects any newly added repositories, drafts bullet points + skills, researches trends, and delivers an email report.*
 
-### 5. Inspect State or Reset
+### 5. Inspect State or Clear the Instance
 
 ```bash
 # View tracked repository count and last run metadata
 python -m resume_buddy.cli summary
 
-# Clear the database to reset baseline tracking
+# Clear the database to reset baseline tracking (or use 'clear-instance')
 python -m resume_buddy.cli reset-state
+python -m resume_buddy.cli clear-instance
 ```
+*In the Streamlit app, you can also click the **"🗑️ Clear Instance / Reset State"** button in the sidebar under **Section 6** to reset the SQLite database at any time.*
 
 ---
 

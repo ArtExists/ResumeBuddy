@@ -265,6 +265,16 @@ app:
     assert exit_code == 0
     assert state_mgr.is_initialized() is False
 
+    # Also test the 'clear-instance' command alias
+    state_mgr.record_repositories([
+        Repository(id=100, name="demo2", full_name="user/demo2", html_url="url2"),
+    ])
+    assert state_mgr.is_initialized() is True
+
+    exit_code_clear = cli_main(["--config", str(yaml_file), "clear-instance"])
+    assert exit_code_clear == 0
+    assert state_mgr.is_initialized() is False
+
 
 @patch("resume_buddy.main.GoogleDocsClient")
 @patch("resume_buddy.main.GitHubClient")
