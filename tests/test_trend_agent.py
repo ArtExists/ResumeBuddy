@@ -42,6 +42,32 @@ def valid_trend_json():
                     "Wasmtime documentation"
                 ]
             }
+        ],
+        "recommended_projects": [
+            {
+                "title": "Wasm-based Distributed KV Store",
+                "difficulty": "Core",
+                "estimated_time": "1-2 weeks",
+                "description": "Multi-node replicated key-value database running within WebAssembly runtimes with Raft consensus.",
+                "why_it_helps_resume": "Demonstrates mastery of distributed systems, concurrency, and modern sandboxing runtimes.",
+                "technologies_to_use": ["Rust", "Wasmtime", "Raft", "gRPC"]
+            },
+            {
+                "title": "Ephemeral Preview Cluster Operator",
+                "difficulty": "Core",
+                "estimated_time": "1-2 weeks",
+                "description": "Kubernetes CRD operator that dynamically provisions and tears down staging vclusters per PR.",
+                "why_it_helps_resume": "Shows deep Kubernetes controller architecture and platform engineering knowledge.",
+                "technologies_to_use": ["Go", "Kubernetes Operator SDK", "vcluster"]
+            },
+            {
+                "title": "CLI Tool for Wasm Binary Inspection",
+                "difficulty": "Easy",
+                "estimated_time": "1-2 days",
+                "description": "Fast terminal utility that parses Wasm headers, exports, and imports, displaying size breakdown.",
+                "why_it_helps_resume": "Fast demonstration of systems programming fundamentals and CLI UX.",
+                "technologies_to_use": ["Rust", "clap", "walrus"]
+            }
         ]
     })
 
@@ -63,6 +89,15 @@ def test_trend_agent_happy_path(valid_trend_json):
     assert result.trends[0].trend_title == "WebAssembly in Serverless Compute"
     assert len(result.suggested_domains) == 1
     assert "Edge Consensus" in result.suggested_domains[0].domain_name
+
+    # Verify recommended projects: exactly 2 Core and 1 Easy
+    assert len(result.recommended_projects) == 3
+    core_projects = [p for p in result.recommended_projects if p.difficulty == "Core"]
+    easy_projects = [p for p in result.recommended_projects if p.difficulty == "Easy"]
+    assert len(core_projects) == 2
+    assert len(easy_projects) == 1
+    assert core_projects[0].title == "Wasm-based Distributed KV Store"
+    assert easy_projects[0].estimated_time == "1-2 days"
 
     # Verify search tool was requested on attempt 1
     assert len(fake_llm.call_history) == 1

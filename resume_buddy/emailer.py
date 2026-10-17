@@ -71,6 +71,7 @@ class Emailer:
         new_skills = list(update_data.new_skills) if update_data else []
         trends = [t.model_dump() for t in trend_data.trends] if trend_data else []
         domains = [d.model_dump() for d in trend_data.suggested_domains] if trend_data else []
+        recommended_projects = [p.model_dump() for p in trend_data.recommended_projects] if trend_data else []
         field_name = trend_data.field if trend_data and trend_data.field else target_field
 
         has_new_repos = len(projects) > 0
@@ -85,6 +86,7 @@ class Emailer:
             "new_skills": new_skills,
             "trends": trends,
             "domains": domains,
+            "recommended_projects": recommended_projects,
         }
 
         html_tmpl = self.jinja_env.get_template("email.html")

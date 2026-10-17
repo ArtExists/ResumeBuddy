@@ -7,6 +7,7 @@ import smtplib
 from resume_buddy.agents.trend_agent import (
     DomainSuggestion,
     IndustryTrend,
+    RecommendedProject,
     TrendResearchOutput,
 )
 from resume_buddy.agents.update_agent import ProjectBullet, ResumeUpdateOutput
@@ -57,6 +58,32 @@ def sample_trend_data():
                 suggested_project_ideas=["Build real-time event pipeline with Quic protocol."],
             )
         ],
+        recommended_projects=[
+            RecommendedProject(
+                title="Wasm Microservices Engine",
+                difficulty="Core",
+                estimated_time="1-2 weeks",
+                description="High-performance edge proxy in Rust.",
+                why_it_helps_resume="Highlights modern runtime architecture.",
+                technologies_to_use=["Rust", "Wasmtime"],
+            ),
+            RecommendedProject(
+                title="Distributed Cache Operator",
+                difficulty="Core",
+                estimated_time="1-2 weeks",
+                description="Kubernetes operator managing Raft clusters.",
+                why_it_helps_resume="Demonstrates container orchestration mastery.",
+                technologies_to_use=["Go", "Kubernetes"],
+            ),
+            RecommendedProject(
+                title="Wasm Profile CLI",
+                difficulty="Easy",
+                estimated_time="1-2 days",
+                description="Fast command line profiler for wasm files.",
+                why_it_helps_resume="Shows quick utility delivery and clean CLI design.",
+                technologies_to_use=["Rust", "Clap"],
+            ),
+        ],
     )
 
 
@@ -78,11 +105,19 @@ def test_render_report_with_new_projects(sample_update_data, sample_trend_data):
     assert "Raft Consensus" in html
     assert "Serverless WebAssembly" in html
     assert "Edge Streaming Data" in html
+    assert "Wasm Microservices Engine" in html
+    assert "Core Portfolio Project" in html
+    assert "Wasm Profile CLI" in html
+    assert "Quick / Easy Project" in html
 
     # Check plain-text content
     assert "distributed-task-worker" in text
     assert "+ Raft Consensus" in text
     assert "Serverless WebAssembly" in text
+    assert "Wasm Microservices Engine" in text
+    assert "CORE" in text
+    assert "Wasm Profile CLI" in text
+    assert "EASY" in text
 
 
 def test_render_report_no_new_projects(sample_trend_data):

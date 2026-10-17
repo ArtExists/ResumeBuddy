@@ -160,6 +160,38 @@
       color: #86198f;
       margin: 0 0 6px 0;
     }
+    .rec-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .rec-card-core {
+      border-left: 4px solid #2563eb;
+    }
+    .rec-card-easy {
+      border-left: 4px solid #10b981;
+    }
+    .difficulty-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-core {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+    .badge-easy {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
     .footer {
       background: #f9fafb;
       padding: 20px 28px;
@@ -258,6 +290,34 @@
                   <li>{{ idea }}</li>
                 {% endfor %}
               </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <!-- RECOMMENDED PORTFOLIO PROJECTS (2 Core + 1 Easy) -->
+      {% if recommended_projects and recommended_projects|length > 0 %}
+        <div class="section-title">🎯 Next Projects to Build (2 Core + 1 Easy)</div>
+        {% for rp in recommended_projects %}
+          <div class="rec-card {% if rp.difficulty == 'Easy' %}rec-card-easy{% else %}rec-card-core{% endif %}">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h4 style="margin: 0; font-size: 15px; font-weight: 600; color: #1e293b;">{{ rp.title }}</h4>
+              {% if rp.difficulty == 'Easy' %}
+                <span class="difficulty-badge badge-easy">⚡ Quick / Easy Project ({{ rp.estimated_time }})</span>
+              {% else %}
+                <span class="difficulty-badge badge-core">🎯 Core Portfolio Project ({{ rp.estimated_time }})</span>
+              {% endif %}
+            </div>
+            <p style="font-size: 13px; color: #475569; margin: 0 0 8px 0;">{{ rp.description }}</p>
+            <div style="font-size: 12px; color: #1e40af; margin-bottom: 6px;">
+              <strong>Why it boosts your resume:</strong> {{ rp.why_it_helps_resume }}
+            </div>
+            {% if rp.technologies_to_use %}
+              <div class="tag-container">
+                {% for tech in rp.technologies_to_use %}
+                  <span class="tag">{{ tech }}</span>
+                {% endfor %}
+              </div>
             {% endif %}
           </div>
         {% endfor %}

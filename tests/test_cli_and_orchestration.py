@@ -88,6 +88,32 @@ def mock_orchestrator_setup(tmp_path: Path):
                 "suggested_project_ideas": ["Build key-value store."],
             }
         ],
+        "recommended_projects": [
+            {
+                "title": "Distributed KV Engine",
+                "difficulty": "Core",
+                "estimated_time": "1-2 weeks",
+                "description": "High-throughput replicated storage system in Go.",
+                "why_it_helps_resume": "Demonstrates distributed storage architecture.",
+                "technologies_to_use": ["Go", "Raft"]
+            },
+            {
+                "title": "Cloud Metric Aggregator",
+                "difficulty": "Core",
+                "estimated_time": "1-2 weeks",
+                "description": "Distributed time-series telemetry collector.",
+                "why_it_helps_resume": "Highlights systems observability at scale.",
+                "technologies_to_use": ["Rust", "Prometheus"]
+            },
+            {
+                "title": "HTTP Header Inspector CLI",
+                "difficulty": "Easy",
+                "estimated_time": "1-2 days",
+                "description": "Terminal tool for analyzing HTTP/3 headers.",
+                "why_it_helps_resume": "Demonstrates networking and CLI development.",
+                "technologies_to_use": ["Python", "click"]
+            }
+        ],
     })
 
     fake_llm = FakeLLMProvider(responses=[update_json, trend_json])

@@ -104,6 +104,32 @@ st.markdown(
         font-weight: 500;
         border: 1px solid #bfdbfe;
     }
+    .core-badge {
+        display: inline-block;
+        background: #dbeafe;
+        color: #1e40af;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-weight: 700;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        border: 1px solid #bfdbfe;
+        margin-bottom: 8px;
+    }
+    .easy-badge {
+        display: inline-block;
+        background: #d1fae5;
+        color: #065f46;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-weight: 700;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        border: 1px solid #a7f3d0;
+        margin-bottom: 8px;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -386,7 +412,7 @@ def main():
         email_sent = results["email_sent"]
 
         # KPI Summary Cards
-        col1, col2, col3, col4 = st.columns(4)
+        col1, col2, col3, col4, col5 = st.columns(5)
         with col1:
             st.markdown(
                 f"""
@@ -421,6 +447,16 @@ def main():
             st.markdown(
                 f"""
                 <div class="metric-card">
+                    <div class="metric-value">{len(trend_data.recommended_projects)}</div>
+                    <div class="metric-label">Next Builds (2 Core + 1 Easy)</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with col5:
+            st.markdown(
+                f"""
+                <div class="metric-card">
                     <div class="metric-value">{"Sent ✅" if email_sent else "Preview 👁️"}</div>
                     <div class="metric-label">Email Status</div>
                 </div>
@@ -431,10 +467,11 @@ def main():
         st.markdown("<br>", unsafe_allow_html=True)
 
         # Tabs for categorized views
-        tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
             "📦 New Projects & Bullets",
             "💡 Extracted Skills",
             "📈 Industry Trends",
+            "🎯 Recommended Projects (2 Core + 1 Easy)",
             "🔭 Domain Ideas",
             "📧 Email Preview",
         ])
@@ -492,11 +529,31 @@ def main():
                 st.info("No trends retrieved.")
 
         with tab4:
-            st.subheader("🔭 Recommended Domains & Next Project Ideas")
+            st.subheader("🎯 High-Impact Portfolio Recommendations")
+            st.write("Based on market demand in your field, here are **2 core portfolio projects** (deep engineering, 1-2 weeks) and **1 easy project** (quick turnaround weekend build, 1-2 days) designed to strengthen your resume:")
+            if trend_data.recommended_projects:
+                for proj in trend_data.recommended_projects:
+                    is_easy = proj.difficulty.strip().lower() == "easy"
+                    badge_class = "easy-badge" if is_easy else "core-badge"
+                    badge_label = f"⚡ Quick / Easy Project ({proj.estimated_time})" if is_easy else f"🎯 Core Portfolio Project ({proj.estimated_time})"
+
+                    with st.expander(f"{'⚡' if is_easy else '🎯'} {proj.title} [{proj.difficulty}]", expanded=True):
+                        st.markdown(f'<span class="{badge_class}">{badge_label}</span>', unsafe_allow_html=True)
+                        st.markdown(f"**Description:** {proj.description}")
+                        st.markdown(f"**Why recruiters value this:** {proj.why_it_helps_resume}")
+                        if proj.technologies_to_use:
+                            st.markdown("**Recommended Technologies:**")
+                            tech_badges = "".join([f'<span class="tech-badge">{t}</span>' for t in proj.technologies_to_use])
+                            st.markdown(tech_badges, unsafe_allow_html=True)
+            else:
+                st.info("No project recommendations available.")
+
+        with tab5:
+            st.subheader("🔭 Recommended Domains to Explore")
             if trend_data.suggested_domains:
                 for domain in trend_data.suggested_domains:
                     with st.container():
-                        st.markdown(f"### 🎯 {domain.domain_name}")
+                        st.markdown(f"### 🌐 {domain.domain_name}")
                         st.write(domain.why_worth_exploring)
                         if domain.suggested_project_ideas:
                             st.markdown("**Suggested Project Ideas to Build:**")
@@ -510,7 +567,7 @@ def main():
             else:
                 st.info("No domain suggestions available.")
 
-        with tab5:
+        with tab6:
             st.subheader("📧 Email Digest Preview")
             if email_sent:
                 st.success(f"✅ An email digest was sent to **{runtime_cfg.email.notification_email}**!")

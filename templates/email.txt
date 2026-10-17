@@ -59,6 +59,18 @@ Your tracked repositories are in sync with your baseline.
 
 {% endfor %}
 {% endif %}
+{% if recommended_projects and recommended_projects|length > 0 %}
+-------------------------------------------------------------------
+🎯 NEXT PROJECTS TO BUILD (2 CORE + 1 EASY)
+-------------------------------------------------------------------
+{% for rp in recommended_projects %}
+* [{{ rp.difficulty | upper }} - {{ rp.estimated_time }}] {{ rp.title }}
+  Description: {{ rp.description }}
+  Resume Value: {{ rp.why_it_helps_resume }}
+  Tech:         {{ rp.technologies_to_use | join(', ') }}
+
+{% endfor %}
+{% endif %}
 ===================================================================
 Generated automatically by Resume Buddy.
 ===================================================================

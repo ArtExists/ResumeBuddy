@@ -38,6 +38,19 @@ class DomainSuggestion(BaseModel):
     )
 
 
+class RecommendedProject(BaseModel):
+    """A concrete project recommended for the candidate's portfolio."""
+    title: str = Field(..., description="Project name")
+    difficulty: str = Field(..., description="'Core' for in-depth resume pieces, or 'Easy' for quick weekend projects")
+    estimated_time: str = Field(default="1-2 weeks", description="Estimated build time (e.g. '1-2 days' or '1-2 weeks')")
+    description: str = Field(..., description="What the project does and key architectural components")
+    why_it_helps_resume: str = Field(..., description="Why recruiters and hiring managers will value this on a resume")
+    technologies_to_use: list[str] = Field(
+        default_factory=list,
+        description="Recommended technologies, libraries, or tools",
+    )
+
+
 class TrendResearchOutput(BaseModel):
     """Strict JSON schema returned by the Trend Agent."""
     field: str = Field(..., description="The user's target career field")
@@ -48,6 +61,10 @@ class TrendResearchOutput(BaseModel):
     suggested_domains: list[DomainSuggestion] = Field(
         default_factory=list,
         description="List of 2-3 emerging domains worth exploring",
+    )
+    recommended_projects: list[RecommendedProject] = Field(
+        default_factory=list,
+        description="Exactly 3 projects: 2 core portfolio projects and 1 quick/easy project",
     )
 
 
@@ -60,9 +77,12 @@ class TrendAgent:
         "evaluate their existing skill set, and suggest high-value domains and project ideas worth exploring.\n\n"
         "STRICT CONSTRAINTS:\n"
         "1. Identify 2 to 3 actionable, modern trends currently gaining momentum in the industry.\n"
-        "2. Suggest 2 to 3 high-impact domains with concrete project ideas that would strengthen the user's resume.\n"
-        "3. Output MUST be valid JSON conforming strictly to the requested schema.\n"
-        "4. Do not include extraneous conversational text outside the JSON output."
+        "2. Suggest 2 to 3 high-impact domains with exploration rationales.\n"
+        "3. In 'recommended_projects', suggest EXACTLY 3 actionable projects:\n"
+        "   - Exactly 2 Core projects (difficulty='Core', estimated_time='1-2 weeks'): substantial architecture, deep engineering, high resume impact.\n"
+        "   - Exactly 1 Easy project (difficulty='Easy', estimated_time='1-2 days'): quick turnaround, fun weekend build, low friction to learn a new tool.\n"
+        "4. Output MUST be valid JSON conforming strictly to the requested schema.\n"
+        "5. Do not include extraneous conversational text outside the JSON output."
     )
 
     def __init__(self, llm_provider: LLMProvider) -> None:
