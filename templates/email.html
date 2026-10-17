@@ -225,13 +225,13 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>🚀 Resume Buddy Sync</h1>
+      <h1>ResumeBuddy Sync Report</h1>
       <p>Target Domain: <strong>{{ target_field }}</strong> &bull; Generated on {{ run_time }}</p>
     </div>
 
     <div class="content">
       <!-- NEW PROJECTS & RESUME ADDITIONS -->
-      <div class="section-title">📦 New GitHub Projects & Resume Bullets</div>
+      <div class="section-title">New GitHub Projects & Resume Bullets</div>
       
       {% if projects and projects|length > 0 %}
         {% for proj in projects %}
@@ -267,7 +267,7 @@
 
       <!-- NEW SKILLS TO INSERT -->
       {% if new_skills and new_skills|length > 0 %}
-        <div class="section-title">💡 Newly Demonstrated Skills to Add</div>
+        <div class="section-title">Newly Demonstrated Skills to Add</div>
         <div style="margin-bottom: 24px;">
           {% for skill in new_skills %}
             <span class="skill-tag">+ {{ skill }}</span>
@@ -277,7 +277,7 @@
 
       <!-- INDUSTRY TRENDS -->
       {% if trends and trends|length > 0 %}
-        <div class="section-title">📈 Emerging Industry Trends ({{ target_field }})</div>
+        <div class="section-title">Emerging Industry Trends ({{ target_field }})</div>
         {% for trend in trends %}
           <div class="trend-card">
             <h4 class="trend-title">{{ trend.trend_title }}</h4>
@@ -298,7 +298,7 @@
 
       <!-- DOMAINS WORTH EXPLORING -->
       {% if domains and domains|length > 0 %}
-        <div class="section-title">🔭 Recommended Domains & Project Ideas</div>
+        <div class="section-title">Recommended Domains & Project Ideas</div>
         {% for domain in domains %}
           <div class="domain-card">
             <h4 class="domain-title">{{ domain.domain_name }}</h4>
@@ -317,15 +317,15 @@
 
       <!-- RECOMMENDED PORTFOLIO PROJECTS (2 Core + 1 Easy) -->
       {% if recommended_projects and recommended_projects|length > 0 %}
-        <div class="section-title">🎯 Next Projects to Build (2 Core + 1 Easy)</div>
+        <div class="section-title">Next Projects to Build (2 Core + 1 Easy)</div>
         {% for rp in recommended_projects %}
           <div class="rec-card {% if rp.difficulty == 'Easy' %}rec-card-easy{% else %}rec-card-core{% endif %}">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <h4 style="margin: 0; font-size: 15px; font-weight: 600; color: #1e293b;">{{ rp.title }}</h4>
               {% if rp.difficulty == 'Easy' %}
-                <span class="difficulty-badge badge-easy">⚡ Quick / Easy Project ({{ rp.estimated_time }})</span>
+                <span class="difficulty-badge badge-easy">Quick / Easy Project ({{ rp.estimated_time }})</span>
               {% else %}
-                <span class="difficulty-badge badge-core">🎯 Core Portfolio Project ({{ rp.estimated_time }})</span>
+                <span class="difficulty-badge badge-core">Core Portfolio Project ({{ rp.estimated_time }})</span>
               {% endif %}
             </div>
             <p style="font-size: 13px; color: #475569; margin: 0 0 8px 0;">{{ rp.description }}</p>
@@ -345,7 +345,7 @@
 
       <!-- ATS RESUME OPTIMIZATION -->
       {% if ats_data and ats_data.optimized_bullets and ats_data.optimized_bullets|length > 0 %}
-        <div class="section-title">📄 ATS-Optimized Resume Descriptions (Score: {{ ats_data.overall_ats_score }}/100)</div>
+        <div class="section-title">ATS-Optimized Resume Descriptions (Score: {{ ats_data.overall_ats_score }}/100)</div>
         <p style="font-size: 13px; color: #4b5563; margin-top: 0; margin-bottom: 12px;">
           Rewritten resume descriptions using strong action verbs, quantifiable metrics, and industry keywords:
         </p>
@@ -356,7 +356,7 @@
             <div class="ats-original">"{{ bullet.original_description }}"</div>
             
             <div style="font-size: 11px; text-transform: uppercase; color: #059669; font-weight: 700; margin: 6px 0 3px 0;">
-              ✨ ATS-Friendly Bullet (Google XYZ formula):
+              ATS-Friendly Bullet (Google XYZ formula):
             </div>
             <div class="ats-rewritten">
               &bull; <strong>{{ bullet.action_verb }}</strong> {{ bullet.ats_optimized_description[bullet.action_verb|length:].strip() if bullet.ats_optimized_description.startswith(bullet.action_verb) else bullet.ats_optimized_description }}
@@ -378,7 +378,7 @@
 
         {% if ats_data.top_recommended_keywords %}
           <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-top: 14px;">
-            <div style="font-size: 13px; font-weight: 700; color: #166534; margin-bottom: 6px;">💡 High-Value ATS Keywords for {{ target_field }}:</div>
+            <div style="font-size: 13px; font-weight: 700; color: #166534; margin-bottom: 6px;">High-Value ATS Keywords for {{ target_field }}:</div>
             <div class="tag-container" style="margin: 0;">
               {% for kw in ats_data.top_recommended_keywords %}
                 <span class="tag" style="background: #dcfce7; color: #15803d; border: 1px solid #86efac;">{{ kw }}</span>
@@ -390,7 +390,7 @@
     </div>
 
     <div class="footer">
-      Generated automatically by <strong>Resume Buddy</strong>. Edit your Google Doc to insert these additions.
+      Generated automatically by <strong>Resume Buddy</strong>. Edit your resume to insert these additions.
     </div>
   </div>
 </body>

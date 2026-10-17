@@ -90,11 +90,11 @@ def cmd_run(args: argparse.Namespace) -> int:
             dry_run=args.dry_run,
             include_existing=args.include_existing,
         )
-        print(f"\n✅ Execution completed successfully! (Status: {result['status']}, Run ID: {result['run_id']})")
+        print(f"\nExecution completed successfully! (Status: {result['status']}, Run ID: {result['run_id']})")
         return 0
     except Exception as e:
         logger.error("Run failed: %s", e)
-        print(f"\n❌ Execution failed: {e}", file=sys.stderr)
+        print(f"\nExecution failed: {e}", file=sys.stderr)
         return 1
 
 
@@ -102,29 +102,29 @@ def cmd_test_email(args: argparse.Namespace) -> int:
     """Execute the 'test-email' command to verify SMTP delivery."""
     cfg = load_config(config_yaml_path=args.config_path, env_path=args.env_path)
     if not cfg.email.user or not cfg.email.password or not cfg.email.notification_email:
-        print("❌ Cannot test email: SMTP_USER, SMTP_PASSWORD, or NOTIFICATION_EMAIL is missing in your configuration.")
+        print("Cannot test email: SMTP_USER, SMTP_PASSWORD, or NOTIFICATION_EMAIL is missing in your configuration.")
         return 1
 
-    print(f"📧 Connecting to SMTP server {cfg.email.host}:{cfg.email.port}...")
+    print(f"Connecting to SMTP server {cfg.email.host}:{cfg.email.port}...")
     emailer = Emailer(config=cfg.email)
     try:
         subject = f"{cfg.email.subject_prefix} Test Email Connection"
         text_content = (
-            "Congratulations! Your Resume Buddy email configuration is working perfectly.\n"
+            "Your Resume Buddy email configuration is working as expected.\n"
             f"Delivered from: {cfg.email.user}\n"
             f"Delivered to:   {cfg.email.notification_email}\n"
         )
         html_content = (
             "<div style='font-family:sans-serif; padding:20px;'>"
-            "<h2 style='color:#1e40af;'>🎉 Resume Buddy Email Connection Succeeded!</h2>"
+            "<h2 style='color:#1e40af;'>Resume Buddy Email Connection Succeeded</h2>"
             f"<p>Your SMTP credentials for <strong>{cfg.email.host}</strong> are verified.</p>"
             "</div>"
         )
         emailer.send_email(subject, html_content, text_content, dry_run=False)
-        print(f"✅ Test email successfully sent to {cfg.email.notification_email}!")
+        print(f"Test email successfully sent to {cfg.email.notification_email}.")
         return 0
     except Exception as e:
-        print(f"❌ Failed to deliver test email: {e}", file=sys.stderr)
+        print(f"Failed to deliver test email: {e}", file=sys.stderr)
         return 1
 
 
@@ -133,7 +133,7 @@ def cmd_reset_state(args: argparse.Namespace) -> int:
     cfg = load_config(config_yaml_path=args.config_path, env_path=args.env_path)
     state_mgr = StateManager(cfg.app.state_db_path)
     state_mgr.reset_state()
-    print(f"✅ SQLite state at '{cfg.app.state_db_path}' has been successfully reset.")
+    print(f"Database at '{cfg.app.state_db_path}' has been reset.")
     return 0
 
 
@@ -146,7 +146,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
     last_run = state_mgr.get_last_run()
 
     print("\n" + "=" * 50)
-    print("📊 Resume Buddy State Summary")
+    print("Resume Buddy State Summary")
     print("=" * 50)
     print(f"Database File:     {cfg.app.state_db_path}")
     print(f"Tracked Repos:     {len(seen_ids)}")

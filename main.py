@@ -26,16 +26,15 @@ def parse_args():
 def main():
     args = parse_args()
 
-    print("==================================================")
-    print("🚀 ResumeBuddy - GitHub to Google Docs Resume Sync")
-    print("==================================================")
 
-    # 1. Validate environment
+    print("ResumeBuddy ")
+   
+
     missing_vars = Config.validate()
     if missing_vars:
-        print(f"❌ Configuration error! Missing required environment variables: {', '.join(missing_vars)}")
-        print("💡 Please copy '.env.example' to '.env' and fill in your details.")
-        print("💡 See 'INSTRUCTIONS.md' for step-by-step guidance.")
+        print(f"Configuration error! Missing required environment variables: {', '.join(missing_vars)}")
+        print("Please copy '.env.example' to '.env' and fill in your details.")
+        print("See 'INSTRUCTIONS.md' for step-by-step guidance.")
         sys.exit(1)
 
     # 2. Initialize State Manager

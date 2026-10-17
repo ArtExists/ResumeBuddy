@@ -1,11 +1,11 @@
 ===================================================================
-🚀 RESUME BUDDY SYNC REPORT
+RESUME BUDDY SYNC REPORT
 ===================================================================
 Target Domain: {{ target_field }}
 Run Time:      {{ run_time }}
 
 -------------------------------------------------------------------
-📦 NEW GITHUB PROJECTS & RESUME BULLETS
+NEW GITHUB PROJECTS & RESUME BULLETS
 -------------------------------------------------------------------
 {% if projects and projects|length > 0 %}
 {% for proj in projects %}
@@ -24,7 +24,7 @@ Your tracked repositories are in sync with your baseline.
 
 {% if new_skills and new_skills|length > 0 %}
 -------------------------------------------------------------------
-💡 NEWLY DEMONSTRATED SKILLS TO ADD
+NEWLY DEMONSTRATED SKILLS TO ADD
 -------------------------------------------------------------------
 {% for skill in new_skills %}
 + {{ skill }}
@@ -33,7 +33,7 @@ Your tracked repositories are in sync with your baseline.
 {% endif %}
 {% if trends and trends|length > 0 %}
 -------------------------------------------------------------------
-📈 EMERGING INDUSTRY TRENDS ({{ target_field }})
+EMERGING INDUSTRY TRENDS ({{ target_field }})
 -------------------------------------------------------------------
 {% for trend in trends %}
 * {{ trend.trend_title }}
@@ -45,7 +45,7 @@ Your tracked repositories are in sync with your baseline.
 {% endif %}
 {% if domains and domains|length > 0 %}
 -------------------------------------------------------------------
-🔭 RECOMMENDED DOMAINS & PROJECT IDEAS
+RECOMMENDED DOMAINS & PROJECT IDEAS
 -------------------------------------------------------------------
 {% for domain in domains %}
 * {{ domain.domain_name }}
@@ -61,7 +61,7 @@ Your tracked repositories are in sync with your baseline.
 {% endif %}
 {% if recommended_projects and recommended_projects|length > 0 %}
 -------------------------------------------------------------------
-🎯 NEXT PROJECTS TO BUILD (2 CORE + 1 EASY)
+NEXT PROJECTS TO BUILD (2 CORE + 1 EASY)
 -------------------------------------------------------------------
 {% for rp in recommended_projects %}
 * [{{ rp.difficulty | upper }} - {{ rp.estimated_time }}] {{ rp.title }}
@@ -73,7 +73,7 @@ Your tracked repositories are in sync with your baseline.
 {% endif %}
 {% if ats_data and ats_data.optimized_bullets and ats_data.optimized_bullets|length > 0 %}
 -------------------------------------------------------------------
-📄 ATS-OPTIMIZED RESUME DESCRIPTIONS (Score: {{ ats_data.overall_ats_score }}/100)
+ATS-OPTIMIZED RESUME DESCRIPTIONS (Score: {{ ats_data.overall_ats_score }}/100)
 -------------------------------------------------------------------
 {% for bullet in ats_data.optimized_bullets %}
 * Original: "{{ bullet.original_description }}"

@@ -63,12 +63,16 @@ class ResumeBuddyOrchestrator:
         self,
         dry_run: bool = False,
         include_existing: bool = False,
+        resume_doc: Optional[ResumeDocument] = None,
     ) -> dict[str, Any]:
         """Execute one end-to-end sync cycle."""
         logger.info("Starting Resume Buddy sync (dry_run=%s, include_existing=%s)...", dry_run, include_existing)
         
-        # 1. Configuration validation
-        missing = self.config.validate_for_run(dry_run=dry_run)
+        # Validate configuration
+        missing = self.config.validate_for_run(
+            dry_run=dry_run,
+            require_google_docs=(resume_doc is None),
+        )
         if missing:
             err_msg = f"Missing required configuration settings: {', '.join(missing)}"
             logger.error(err_msg)
@@ -76,20 +80,23 @@ class ResumeBuddyOrchestrator:
 
         logger.info("Configuration loaded: %s", self.config.safe_summary())
 
-        # 2. Fetch Google Docs Resume
-        try:
-            logger.info("Step 1/5: Fetching Google Doc resume (%s)...", self.config.google_docs.doc_id[:6] + "...")
-            resume_doc: ResumeDocument = self.docs_client.fetch_resume()
-            logger.info("Fetched resume titled '%s' with %d sections.", resume_doc.title, len(resume_doc.sections))
-        except Exception as exc:
-            logger.error("Failed to fetch resume from Google Docs: %s", exc)
-            self._notify_error("Google Docs Fetch", str(exc), dry_run=dry_run)
-            self.state_manager.record_run(status="FAILED", details=f"Google Docs error: {exc}")
-            raise
+        # Obtain resume document
+        if resume_doc is None:
+            try:
+                logger.info("Fetching Google Doc resume (%s)...", self.config.google_docs.doc_id[:6] + "...")
+                resume_doc = self.docs_client.fetch_resume()
+                logger.info("Fetched resume titled '%s' with %d sections.", resume_doc.title, len(resume_doc.sections))
+            except Exception as exc:
+                logger.error("Failed to fetch resume from Google Docs: %s", exc)
+                self._notify_error("Google Docs Fetch", str(exc), dry_run=dry_run)
+                self.state_manager.record_run(status="FAILED", details=f"Google Docs error: {exc}")
+                raise
+        else:
+            logger.info("Using provided resume '%s' with %d sections.", resume_doc.title, len(resume_doc.sections))
 
-        # 3. Fetch GitHub Repositories
+        # Query GitHub repositories
         try:
-            logger.info("Step 2/5: Fetching GitHub repositories for '%s'...", self.config.github.username)
+            logger.info("Fetching GitHub repositories for '%s'...", self.config.github.username)
             current_repos = self.github_client.list_repositories()
             logger.info("Found %d eligible repositories on GitHub.", len(current_repos))
         except Exception as exc:
@@ -98,22 +105,22 @@ class ResumeBuddyOrchestrator:
             self.state_manager.record_run(status="FAILED", details=f"GitHub error: {exc}")
             raise
 
-        # 4. Diff repositories (Pure deterministic code)
+        # Check repository diffs
         detection: DetectionResult = self.detector.detect(
             current_repos, include_existing=include_existing
         )
 
         update_output: Optional[ResumeUpdateOutput] = None
         if detection.has_new_repos:
-            logger.info("Step 3/5: Detected %d NEW repository(ies). Enriching with README & languages...",
+            logger.info("Detected %d new repository(ies). Enriching with README & language data...",
                         len(detection.new_repositories))
             enriched_repos = [
                 self.github_client.enrich_repository(r) for r in detection.new_repositories
             ]
 
-            # 5. Call Resume Update Agent
+            # Generate resume bullet points and extract skills
             try:
-                logger.info("Drafting resume bullet points & new skills with LLM...")
+                logger.info("Drafting resume bullet points and extracting skills...")
                 update_output = self.update_agent.generate_update(
                     resume_text=resume_doc.full_text,
                     new_repos=enriched_repos,
@@ -127,16 +134,21 @@ class ResumeBuddyOrchestrator:
                 raise
         else:
             if detection.is_first_run:
-                logger.info("Step 3/5: First run baseline established with %d repos. No new repos to add.",
+                logger.info("First run baseline established with %d repos. No new repos to add.",
                             len(detection.baseline_repositories))
             else:
-                logger.info("Step 3/5: No new repositories found since last run.")
+                logger.info("No new repositories found since last run.")
             update_output = ResumeUpdateOutput(projects=[], new_skills=[])
 
-        # 6. Call Trend Agent (Runs every cycle)
+        # Research industry trends
         try:
-            logger.info("Step 4/5: Researching industry trends for field: '%s'...", self.config.app.target_field)
-            skills_text = resume_doc.get_section(self.config.google_docs.skills_heading) or resume_doc.full_text[:400]
+            logger.info("Researching industry trends for field: '%s'...", self.config.app.target_field)
+            skills_text = (
+                resume_doc.get_section(self.config.google_docs.skills_heading)
+                or resume_doc.get_section("Skills")
+                or resume_doc.get_section("Technical Skills")
+                or resume_doc.full_text[:400]
+            )
             trend_output: TrendResearchOutput = self.trend_agent.research_trends(
                 target_field=self.config.app.target_field,
                 current_skills=skills_text,
@@ -150,10 +162,10 @@ class ResumeBuddyOrchestrator:
             self.state_manager.record_run(status="FAILED", details=f"LLM Trend Agent error: {exc}")
             raise
 
-        # 7. Call ATS Agent to optimize resume descriptions
+        # Optimize existing resume descriptions for ATS
         ats_output: Optional[ATSOptimizationOutput] = None
         try:
-            logger.info("Step 5/6: Optimizing resume descriptions for ATS filters...")
+            logger.info("Optimizing resume descriptions for ATS filters...")
             ats_output = self.ats_agent.optimize_resume_descriptions(
                 resume_text=resume_doc.full_text,
                 target_field=self.config.app.target_field,
@@ -163,9 +175,9 @@ class ResumeBuddyOrchestrator:
         except Exception as exc:
             logger.warning("ATS optimization skipped due to error: %s", exc)
 
-        # 8. Build and Send / Preview Email
+        # Build and deliver report
         try:
-            logger.info("Step 6/6: Rendering email report...")
+            logger.info("Rendering email report...")
             html_body, text_body = self.emailer.render_report(
                 update_data=update_output,
                 trend_data=trend_output,

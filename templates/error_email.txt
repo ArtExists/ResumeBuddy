@@ -1,5 +1,5 @@
 ===================================================================
-⚠️ RESUME BUDDY PIPELINE ERROR ALERT
+RESUME BUDDY PIPELINE ERROR ALERT
 ===================================================================
 Run Time:      {{ run_time }}
 Failed Step:   {{ error_step }}

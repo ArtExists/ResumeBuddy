@@ -69,7 +69,7 @@ class Config(BaseModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     email: SMTPConfig = Field(default_factory=SMTPConfig)
 
-    def validate_for_run(self, dry_run: bool = False) -> list[str]:
+    def validate_for_run(self, dry_run: bool = False, require_google_docs: bool = True) -> list[str]:
         """Validate required configuration settings.
         
         Returns a list of missing configuration key names.
@@ -80,14 +80,16 @@ class Config(BaseModel):
             missing.append("GITHUB_USERNAME")
         if not self.github.token:
             missing.append("GITHUB_TOKEN")
-        if not self.google_docs.doc_id:
-            missing.append("GOOGLE_DOC_ID")
-        
-        # Check service account credentials
-        has_file = bool(self.google_docs.service_account_file and Path(self.google_docs.service_account_file).exists())
-        has_content = bool(self.google_docs.service_account_json_content)
-        if not (has_file or has_content):
-            missing.append("GOOGLE_SERVICE_ACCOUNT_JSON (file or inline content)")
+
+        if require_google_docs:
+            if not self.google_docs.doc_id:
+                missing.append("GOOGLE_DOC_ID")
+            
+            # Check service account credentials
+            has_file = bool(self.google_docs.service_account_file and Path(self.google_docs.service_account_file).exists())
+            has_content = bool(self.google_docs.service_account_json_content)
+            if not (has_file or has_content):
+                missing.append("GOOGLE_SERVICE_ACCOUNT_JSON (file or inline content)")
 
         if not self.llm.api_key:
             missing.append("GEMINI_API_KEY")

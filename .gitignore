@@ -16,6 +16,7 @@ synced_projects.json
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 venv/
 .venv/
 env/
