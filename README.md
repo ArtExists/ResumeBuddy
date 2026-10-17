@@ -227,8 +227,10 @@ streamlit run app.py
 
 Features in the Streamlit App:
 - 📱 **Interactive Inputs**: Enterable GitHub username, token, Google Doc ID, Service Account credentials (file upload or inline paste), and Gemini API key.
-- 📋 **Copyable Bullet Points**: Ready-to-copy Google XYZ-formula bullet points for your resume.
+- 📋 **Copyable Bullet Points**: Ready-to-copy Google XYZ-formula bullet points for newly scanned projects.
 - 💡 **Extracted Skills**: Visual badges and comma-separated text ready to insert into your resume.
+- 📄 **ATS Resume Optimizer**: Evaluates existing resume descriptions, estimates an overall ATS compatibility score (0-100), extracts high-value keywords for your field, and rewrites descriptions into impact-driven ATS bullets. Also includes a live sandbox for testing on the fly.
+- 🎯 **Portfolio Project Recommendations**: 2 core in-depth architecture projects and 1 quick weekend project.
 - 📈 **Industry Trends & Next Project Ideas**: Interactive cards tailored to the target role.
 - 📧 **Full Email Preview**: Interactive rendered HTML email preview iframe.
 

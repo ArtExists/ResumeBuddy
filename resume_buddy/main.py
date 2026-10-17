@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 
+from resume_buddy.agents.ats_agent import ATSAgent, ATSOptimizationOutput
 from resume_buddy.agents.llm import LLMProvider, get_llm_provider
 from resume_buddy.agents.trend_agent import TrendAgent, TrendResearchOutput
 from resume_buddy.agents.update_agent import ResumeUpdateAgent, ResumeUpdateOutput
@@ -41,6 +42,7 @@ class ResumeBuddyOrchestrator:
         self.detector = RepositoryDetector(self.state_manager)
         self.update_agent = ResumeUpdateAgent(self.llm_provider)
         self.trend_agent = TrendAgent(self.llm_provider)
+        self.ats_agent = ATSAgent(self.llm_provider)
 
     def _notify_error(self, step_name: str, error_details: str, dry_run: bool = False) -> None:
         """Send an error alert email if enabled and not in dry-run mode."""
@@ -148,12 +150,26 @@ class ResumeBuddyOrchestrator:
             self.state_manager.record_run(status="FAILED", details=f"LLM Trend Agent error: {exc}")
             raise
 
-        # 7. Build and Send / Preview Email
+        # 7. Call ATS Agent to optimize resume descriptions
+        ats_output: Optional[ATSOptimizationOutput] = None
         try:
-            logger.info("Step 5/5: Rendering email report...")
+            logger.info("Step 5/6: Optimizing resume descriptions for ATS filters...")
+            ats_output = self.ats_agent.optimize_resume_descriptions(
+                resume_text=resume_doc.full_text,
+                target_field=self.config.app.target_field,
+            )
+            logger.info("ATS optimization complete. Score: %d/100, optimized %d bullets.",
+                        ats_output.overall_ats_score, len(ats_output.optimized_bullets))
+        except Exception as exc:
+            logger.warning("ATS optimization skipped due to error: %s", exc)
+
+        # 8. Build and Send / Preview Email
+        try:
+            logger.info("Step 6/6: Rendering email report...")
             html_body, text_body = self.emailer.render_report(
                 update_data=update_output,
                 trend_data=trend_output,
+                ats_data=ats_output,
                 target_field=self.config.app.target_field,
             )
 
@@ -171,7 +187,7 @@ class ResumeBuddyOrchestrator:
             self.state_manager.record_run(status="FAILED", details=f"Email delivery error: {exc}")
             raise
 
-        # 8. Record state updates
+        # 9. Record state updates
         new_count = len(detection.new_repositories)
         if not dry_run and detection.has_new_repos:
             self.state_manager.record_repositories(detection.new_repositories, is_baseline=False)
@@ -190,5 +206,7 @@ class ResumeBuddyOrchestrator:
             "new_repos_count": new_count,
             "new_skills_count": len(update_output.new_skills),
             "trends_count": len(trend_output.trends),
+            "ats_optimized_count": len(ats_output.optimized_bullets) if ats_output else 0,
+            "ats_score": ats_output.overall_ats_score if ats_output else None,
             "dry_run": dry_run,
         }

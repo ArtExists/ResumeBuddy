@@ -192,6 +192,26 @@
       color: #065f46;
       border: 1px solid #a7f3d0;
     }
+    .ats-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #10b981;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .ats-original {
+      font-size: 13px;
+      color: #64748b;
+      font-style: italic;
+      margin-bottom: 6px;
+    }
+    .ats-rewritten {
+      font-size: 14px;
+      color: #0f172a;
+      font-weight: 500;
+      line-height: 1.5;
+    }
     .footer {
       background: #f9fafb;
       padding: 20px 28px;
@@ -321,6 +341,51 @@
             {% endif %}
           </div>
         {% endfor %}
+      {% endif %}
+
+      <!-- ATS RESUME OPTIMIZATION -->
+      {% if ats_data and ats_data.optimized_bullets and ats_data.optimized_bullets|length > 0 %}
+        <div class="section-title">📄 ATS-Optimized Resume Descriptions (Score: {{ ats_data.overall_ats_score }}/100)</div>
+        <p style="font-size: 13px; color: #4b5563; margin-top: 0; margin-bottom: 12px;">
+          Rewritten resume descriptions using strong action verbs, quantifiable metrics, and industry keywords:
+        </p>
+
+        {% for bullet in ats_data.optimized_bullets %}
+          <div class="ats-card">
+            <div style="font-size: 11px; text-transform: uppercase; color: #9ca3af; font-weight: 700; margin-bottom: 3px;">Original Resume Description:</div>
+            <div class="ats-original">"{{ bullet.original_description }}"</div>
+            
+            <div style="font-size: 11px; text-transform: uppercase; color: #059669; font-weight: 700; margin: 6px 0 3px 0;">
+              ✨ ATS-Friendly Bullet (Google XYZ formula):
+            </div>
+            <div class="ats-rewritten">
+              &bull; <strong>{{ bullet.action_verb }}</strong> {{ bullet.ats_optimized_description[bullet.action_verb|length:].strip() if bullet.ats_optimized_description.startswith(bullet.action_verb) else bullet.ats_optimized_description }}
+            </div>
+
+            <div style="font-size: 12px; color: #4b5563; margin-top: 6px;">
+              <strong>ATS Impact:</strong> {{ bullet.ats_impact_rationale }}
+            </div>
+
+            {% if bullet.keywords_matched %}
+              <div class="tag-container" style="margin-top: 6px;">
+                {% for kw in bullet.keywords_matched %}
+                  <span class="tag" style="background: #e0f2fe; color: #0369a1;">+ {{ kw }}</span>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        {% if ats_data.top_recommended_keywords %}
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-top: 14px;">
+            <div style="font-size: 13px; font-weight: 700; color: #166534; margin-bottom: 6px;">💡 High-Value ATS Keywords for {{ target_field }}:</div>
+            <div class="tag-container" style="margin: 0;">
+              {% for kw in ats_data.top_recommended_keywords %}
+                <span class="tag" style="background: #dcfce7; color: #15803d; border: 1px solid #86efac;">{{ kw }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
       {% endif %}
     </div>
 

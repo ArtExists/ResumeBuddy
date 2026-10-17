@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 from jinja2 import Environment, FileSystemLoader
 
+from resume_buddy.agents.ats_agent import ATSOptimizationOutput
 from resume_buddy.agents.trend_agent import TrendResearchOutput
 from resume_buddy.agents.update_agent import ResumeUpdateOutput
 from resume_buddy.config import SMTPConfig
@@ -61,6 +62,7 @@ class Emailer:
         self,
         update_data: Optional[ResumeUpdateOutput] = None,
         trend_data: Optional[TrendResearchOutput] = None,
+        ats_data: Optional[ATSOptimizationOutput] = None,
         target_field: str = "Software Engineering",
         run_time: Optional[str] = None,
     ) -> tuple[str, str]:
@@ -72,6 +74,7 @@ class Emailer:
         trends = [t.model_dump() for t in trend_data.trends] if trend_data else []
         domains = [d.model_dump() for d in trend_data.suggested_domains] if trend_data else []
         recommended_projects = [p.model_dump() for p in trend_data.recommended_projects] if trend_data else []
+        ats_dict = ats_data.model_dump() if ats_data else None
         field_name = trend_data.field if trend_data and trend_data.field else target_field
 
         has_new_repos = len(projects) > 0
@@ -87,6 +90,7 @@ class Emailer:
             "trends": trends,
             "domains": domains,
             "recommended_projects": recommended_projects,
+            "ats_data": ats_dict,
         }
 
         html_tmpl = self.jinja_env.get_template("email.html")

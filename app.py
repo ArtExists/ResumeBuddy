@@ -14,6 +14,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
+from resume_buddy.agents.ats_agent import ATSAgent, ATSOptimizationOutput, ATSOptimizedBullet
 from resume_buddy.agents.llm import GeminiProvider, LLMProvider, get_llm_provider
 from resume_buddy.agents.trend_agent import TrendAgent, TrendResearchOutput
 from resume_buddy.agents.update_agent import ResumeUpdateAgent, ResumeUpdateOutput
@@ -159,32 +160,33 @@ def run_pipeline(
     detector = RepositoryDetector(state_mgr)
     update_agent = ResumeUpdateAgent(llm_provider)
     trend_agent = TrendAgent(llm_provider)
+    ats_agent = ATSAgent(llm_provider)
 
     # 1. Fetch Google Doc Resume
-    status_container.info("📄 Step 1/5: Fetching resume from Google Docs...")
+    status_container.info("📄 Step 1/6: Fetching resume from Google Docs...")
     resume_doc: ResumeDocument = docs_client.fetch_resume()
 
     # 2. Fetch GitHub Repositories
-    status_container.info(f"🔍 Step 2/5: Fetching GitHub repositories for '{cfg.github.username}'...")
+    status_container.info(f"🔍 Step 2/6: Fetching GitHub repositories for '{cfg.github.username}'...")
     current_repos = github_client.list_repositories()
 
     # 3. Diff Repositories
-    status_container.info("⚖️ Step 3/5: Comparing repositories against stored baseline...")
+    status_container.info("⚖️ Step 3/6: Comparing repositories against stored baseline...")
     detection: DetectionResult = detector.detect(current_repos, include_existing=include_existing)
 
     update_output = ResumeUpdateOutput(projects=[], new_skills=[])
     if detection.has_new_repos:
-        status_container.info(f"✨ Step 4/5: Enriching and drafting resume bullets for {len(detection.new_repositories)} projects...")
+        status_container.info(f"✨ Step 4/6: Enriching and drafting resume bullets for {len(detection.new_repositories)} projects...")
         enriched_repos = [github_client.enrich_repository(r) for r in detection.new_repositories]
         update_output = update_agent.generate_update(
             resume_text=resume_doc.full_text,
             new_repos=enriched_repos,
         )
     else:
-        status_container.info("Step 4/5: No new repositories found since baseline.")
+        status_container.info("Step 4/6: No new repositories found since baseline.")
 
     # 4. Trend Agent
-    status_container.info(f"📈 Step 5/5: Researching trends for '{cfg.app.target_field}'...")
+    status_container.info(f"📈 Step 5/6: Researching trends for '{cfg.app.target_field}'...")
     skills_text = resume_doc.get_section(cfg.google_docs.skills_heading) or resume_doc.full_text[:400]
     trend_output: TrendResearchOutput = trend_agent.research_trends(
         target_field=cfg.app.target_field,
@@ -192,10 +194,18 @@ def run_pipeline(
         newly_added_skills=update_output.new_skills,
     )
 
-    # 5. Render Email
+    # 5. ATS Agent (Optimize existing resume descriptions)
+    status_container.info(f"📄 Step 6/6: Optimizing resume descriptions for ATS algorithms...")
+    ats_output = ats_agent.optimize_resume_descriptions(
+        resume_text=resume_doc.full_text,
+        target_field=cfg.app.target_field,
+    )
+
+    # 6. Render Email
     html_body, text_body = emailer.render_report(
         update_data=update_output,
         trend_data=trend_output,
+        ats_data=ats_output,
         target_field=cfg.app.target_field,
     )
 
@@ -227,9 +237,12 @@ def run_pipeline(
         "detection": detection,
         "update_output": update_output,
         "trend_output": trend_output,
+        "ats_output": ats_output,
         "html_body": html_body,
         "text_body": text_body,
         "email_sent": email_sent,
+        "llm_provider": llm_provider,
+        "target_field": cfg.app.target_field,
     }
 
 
@@ -408,11 +421,12 @@ def main():
     if results:
         update_data: ResumeUpdateOutput = results["update_output"]
         trend_data: TrendResearchOutput = results["trend_output"]
+        ats_data: Optional[ATSOptimizationOutput] = results.get("ats_output")
         detection: DetectionResult = results["detection"]
         email_sent = results["email_sent"]
 
         # KPI Summary Cards
-        col1, col2, col3, col4, col5 = st.columns(5)
+        col1, col2, col3, col4, col5, col6 = st.columns(6)
         with col1:
             st.markdown(
                 f"""
@@ -434,6 +448,17 @@ def main():
                 unsafe_allow_html=True,
             )
         with col3:
+            ats_score_val = f"{ats_data.overall_ats_score}/100" if ats_data else "N/A"
+            st.markdown(
+                f"""
+                <div class="metric-card">
+                    <div class="metric-value" style="color: #059669;">{ats_score_val}</div>
+                    <div class="metric-label">ATS Compatibility</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with col4:
             st.markdown(
                 f"""
                 <div class="metric-card">
@@ -443,17 +468,17 @@ def main():
                 """,
                 unsafe_allow_html=True,
             )
-        with col4:
+        with col5:
             st.markdown(
                 f"""
                 <div class="metric-card">
                     <div class="metric-value">{len(trend_data.recommended_projects)}</div>
-                    <div class="metric-label">Next Builds (2 Core + 1 Easy)</div>
+                    <div class="metric-label">Next Builds (2+1)</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
-        with col5:
+        with col6:
             st.markdown(
                 f"""
                 <div class="metric-card">
@@ -467,9 +492,10 @@ def main():
         st.markdown("<br>", unsafe_allow_html=True)
 
         # Tabs for categorized views
-        tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+        tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
             "📦 New Projects & Bullets",
             "💡 Extracted Skills",
+            "📄 ATS Descriptions",
             "📈 Industry Trends",
             "🎯 Recommended Projects (2 Core + 1 Easy)",
             "🔭 Domain Ideas",
@@ -514,6 +540,89 @@ def main():
                 st.info("No new skills identified in this run.")
 
         with tab3:
+            st.subheader("📄 ATS-Optimized Resume Descriptions")
+            st.write(
+                "Transform existing resume descriptions into keyword-dense, action-oriented, "
+                "quantified bullet points built to pass **Applicant Tracking Systems (ATS)** algorithms."
+            )
+
+            if ats_data and ats_data.optimized_bullets:
+                mcol1, mcol2 = st.columns([1, 2])
+                with mcol1:
+                    score = ats_data.overall_ats_score
+                    score_color = "#10b981" if score >= 80 else ("#f59e0b" if score >= 60 else "#ef4444")
+                    st.markdown(
+                        f"""
+                        <div class="metric-card" style="border-left: 5px solid {score_color};">
+                            <div class="metric-value" style="color: {score_color};">{score} / 100</div>
+                            <div class="metric-label">Estimated ATS Compatibility Score</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                with mcol2:
+                    if ats_data.top_recommended_keywords:
+                        st.markdown("**💡 High-Value ATS Keywords to Include in Your Resume:**")
+                        kw_badges = "".join([f'<span class="skill-badge">{k}</span>' for k in ats_data.top_recommended_keywords])
+                        st.markdown(kw_badges, unsafe_allow_html=True)
+                    if ats_data.formatting_recommendations:
+                        with st.expander("📋 ATS Formatting & Readability Guidelines"):
+                            for tip in ats_data.formatting_recommendations:
+                                st.markdown(f"- {tip}")
+
+                st.markdown("---")
+                st.markdown("### 🔄 Rewritten Resume Bullets (Google XYZ Formula)")
+
+                for i, bullet in enumerate(ats_data.optimized_bullets, 1):
+                    with st.expander(f"✨ Bullet {i}: [{bullet.action_verb}] {bullet.ats_optimized_description[:60]}...", expanded=True):
+                        st.markdown("**Original Description (From Resume):**")
+                        st.info(f'"{bullet.original_description}"')
+
+                        st.markdown("**ATS-Optimized Version (Ready to copy):**")
+                        st.code(bullet.ats_optimized_description, language="markdown")
+
+                        st.markdown(f"**ATS Impact Rationale:** {bullet.ats_impact_rationale}")
+
+                        if bullet.keywords_matched:
+                            st.markdown("**Keywords Highlighted / Injected:**")
+                            tech_badges = "".join([f'<span class="tech-badge">{t}</span>' for t in bullet.keywords_matched])
+                            st.markdown(tech_badges, unsafe_allow_html=True)
+            else:
+                st.info("No existing resume descriptions extracted for ATS optimization. Paste a description below to test!")
+
+            st.markdown("---")
+            # Interactive Sandbox: Live Bullet Optimizer
+            st.subheader("⚡ Live ATS Bullet Rewriter (Interactive Sandbox)")
+            st.write("Paste *any* project or work experience bullet point below to generate an ATS-optimized rewrite on the fly:")
+
+            custom_bullet_input = st.text_area(
+                "Resume Bullet or Project Description",
+                placeholder="e.g. Worked on the backend API using Python and improved query performance for users.",
+                key="custom_ats_input",
+                height=90,
+            )
+            if st.button("🚀 Optimize Bullet for ATS", key="btn_opt_single"):
+                if custom_bullet_input.strip():
+                    with st.spinner("Rewriting bullet with ATS algorithm rules..."):
+                        try:
+                            live_ats_agent = ATSAgent(results["llm_provider"])
+                            single_res = live_ats_agent.optimize_single_description(
+                                description=custom_bullet_input,
+                                target_field=results.get("target_field", "Software Engineering"),
+                            )
+                            st.success("✅ Optimized Bullet Generated!")
+                            st.markdown(f"**Action Verb:** `{single_res.action_verb}`")
+                            st.code(single_res.ats_optimized_description, language="markdown")
+                            st.markdown(f"**Why it scores higher:** {single_res.ats_impact_rationale}")
+                            if single_res.keywords_matched:
+                                kw_html = "".join([f'<span class="tech-badge">{k}</span>' for k in single_res.keywords_matched])
+                                st.markdown(f"**Keywords Injected:** {kw_html}", unsafe_allow_html=True)
+                        except Exception as e:
+                            st.error(f"Failed to optimize bullet: {e}")
+                else:
+                    st.warning("Please enter a bullet point or description to optimize.")
+
+        with tab4:
             st.subheader(f"📈 Current Industry Trends ({trend_data.field})")
             if trend_data.trends:
                 for trend in trend_data.trends:
@@ -528,7 +637,7 @@ def main():
             else:
                 st.info("No trends retrieved.")
 
-        with tab4:
+        with tab5:
             st.subheader("🎯 High-Impact Portfolio Recommendations")
             st.write("Based on market demand in your field, here are **2 core portfolio projects** (deep engineering, 1-2 weeks) and **1 easy project** (quick turnaround weekend build, 1-2 days) designed to strengthen your resume:")
             if trend_data.recommended_projects:
@@ -548,7 +657,7 @@ def main():
             else:
                 st.info("No project recommendations available.")
 
-        with tab5:
+        with tab6:
             st.subheader("🔭 Recommended Domains to Explore")
             if trend_data.suggested_domains:
                 for domain in trend_data.suggested_domains:
@@ -567,7 +676,7 @@ def main():
             else:
                 st.info("No domain suggestions available.")
 
-        with tab6:
+        with tab7:
             st.subheader("📧 Email Digest Preview")
             if email_sent:
                 st.success(f"✅ An email digest was sent to **{runtime_cfg.email.notification_email}**!")

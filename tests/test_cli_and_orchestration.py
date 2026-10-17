@@ -115,8 +115,32 @@ def mock_orchestrator_setup(tmp_path: Path):
             }
         ],
     })
+    ats_json = json.dumps({
+        "target_field": "Cloud Systems",
+        "overall_ats_score": 90,
+        "optimized_bullets": [
+            {
+                "original_description": "Projects: Old Service.",
+                "ats_optimized_description": "Engineered high-concurrency microservice handling 50k requests/min with sub-10ms response time.",
+                "action_verb": "Engineered",
+                "keywords_matched": ["Microservices", "Concurrency", "High Throughput"],
+                "ats_impact_rationale": "Added action verb and quantified performance throughput."
+            }
+        ],
+        "top_recommended_keywords": ["Kubernetes", "gRPC", "Docker"],
+        "formatting_recommendations": ["Use standard bullet points."]
+    })
 
-    fake_llm = FakeLLMProvider(responses=[update_json, trend_json])
+    def mock_llm_handler(prompt: str) -> str:
+        if "NEW GITHUB REPOSITORIES TO ADD" in prompt:
+            return update_json
+        elif "TARGET CAREER FIELD" in prompt and "CURRENT CANDIDATE SKILLS" in prompt:
+            return trend_json
+        elif "TARGET CAREER ROLE" in prompt or "CANDIDATE RESUME TEXT" in prompt:
+            return ats_json
+        return "{}"
+
+    fake_llm = FakeLLMProvider(handler=mock_llm_handler)
 
     mock_emailer = MagicMock()
     mock_emailer.render_report.return_value = ("<h1>Report</h1>", "Report")
@@ -333,7 +357,32 @@ email:
             }
         ]
     })
-    fake_llm = FakeLLMProvider(responses=[update_json, trend_json])
+    ats_json = json.dumps({
+        "target_field": "AI Engineering",
+        "overall_ats_score": 95,
+        "optimized_bullets": [
+            {
+                "original_description": "Worked on AI pipeline.",
+                "ats_optimized_description": "Architected low-latency RAG vector indexing pipeline with Qdrant, cutting retrieval time by 40%.",
+                "action_verb": "Architected",
+                "keywords_matched": ["RAG", "Vector Search", "Qdrant"],
+                "ats_impact_rationale": "Injected strong action verb and quantified latency."
+            }
+        ],
+        "top_recommended_keywords": ["LangChain", "Vector Embeddings"],
+        "formatting_recommendations": ["Use standard formatting."]
+    })
+
+    def mock_cli_llm_handler(prompt: str) -> str:
+        if "NEW GITHUB REPOSITORIES TO ADD" in prompt:
+            return update_json
+        elif "TARGET CAREER FIELD" in prompt and "CURRENT CANDIDATE SKILLS" in prompt:
+            return trend_json
+        elif "TARGET CAREER ROLE" in prompt or "CANDIDATE RESUME TEXT" in prompt:
+            return ats_json
+        return "{}"
+
+    fake_llm = FakeLLMProvider(handler=mock_cli_llm_handler)
     mock_get_llm.return_value = fake_llm
 
     # Run CLI command with --include-existing so it treats our mock repo as new

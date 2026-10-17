@@ -71,6 +71,22 @@ Your tracked repositories are in sync with your baseline.
 
 {% endfor %}
 {% endif %}
+{% if ats_data and ats_data.optimized_bullets and ats_data.optimized_bullets|length > 0 %}
+-------------------------------------------------------------------
+📄 ATS-OPTIMIZED RESUME DESCRIPTIONS (Score: {{ ats_data.overall_ats_score }}/100)
+-------------------------------------------------------------------
+{% for bullet in ats_data.optimized_bullets %}
+* Original: "{{ bullet.original_description }}"
+  ATS Bullet: [{{ bullet.action_verb }}] {{ bullet.ats_optimized_description }}
+  Rationale:  {{ bullet.ats_impact_rationale }}
+  Keywords:   {{ bullet.keywords_matched | join(', ') }}
+
+{% endfor %}
+{% if ats_data.top_recommended_keywords %}
+High-Value ATS Keywords: {{ ats_data.top_recommended_keywords | join(', ') }}
+{% endif %}
+
+{% endif %}
 ===================================================================
 Generated automatically by Resume Buddy.
 ===================================================================

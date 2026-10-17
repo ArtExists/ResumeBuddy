@@ -4,6 +4,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 import smtplib
 
+from resume_buddy.agents.ats_agent import (
+    ATSOptimizationOutput,
+    ATSOptimizedBullet,
+)
 from resume_buddy.agents.trend_agent import (
     DomainSuggestion,
     IndustryTrend,
@@ -85,6 +89,52 @@ def sample_trend_data():
             ),
         ],
     )
+
+
+@pytest.fixture
+def sample_ats_data():
+    """Sample ATS optimization output."""
+    return ATSOptimizationOutput(
+        target_field="Cloud Architecture",
+        overall_ats_score=92,
+        optimized_bullets=[
+            ATSOptimizedBullet(
+                original_description="Worked on our cloud infra and reduced downtime.",
+                ats_optimized_description="Architected highly available multi-region Kubernetes cluster, slashing infrastructure downtime by 45%.",
+                action_verb="Architected",
+                keywords_matched=["Kubernetes", "Multi-Region", "High Availability"],
+                ats_impact_rationale="Quantified downtime reduction and injected cloud infrastructure keywords.",
+            )
+        ],
+        top_recommended_keywords=["Terraform", "Prometheus", "eBPF"],
+        formatting_recommendations=["Use standard reverse chronological format."],
+    )
+
+
+def test_render_report_with_ats_data(sample_update_data, sample_trend_data, sample_ats_data):
+    """Test rendering email report containing ATS-optimized resume descriptions."""
+    cfg = SMTPConfig(notification_email="user@example.com")
+    emailer = Emailer(config=cfg)
+
+    html, text = emailer.render_report(
+        update_data=sample_update_data,
+        trend_data=sample_trend_data,
+        ats_data=sample_ats_data,
+        target_field="Cloud Architecture",
+        run_time="2026-10-12 12:00:00",
+    )
+
+    # Check HTML
+    assert "ATS-Optimized Resume Descriptions" in html
+    assert "Score: 92/100" in html
+    assert "Architected" in html
+    assert "Terraform" in html
+
+    # Check Plain Text
+    assert "ATS-OPTIMIZED RESUME DESCRIPTIONS" in text
+    assert "Score: 92/100" in text
+    assert "Architected" in text
+    assert "Terraform" in text
 
 
 def test_render_report_with_new_projects(sample_update_data, sample_trend_data):
