@@ -47,10 +47,27 @@ def test_validation_detects_missing_keys(sample_config_yaml: Path):
     assert "GITHUB_USERNAME" in missing
     assert "GITHUB_TOKEN" in missing
     assert "GOOGLE_DOC_ID" in missing
-    assert "GEMINI_API_KEY" in missing
+    assert any("GEMINI_API_KEY" in item for item in missing)
     assert "SMTP_USER" in missing
     assert "SMTP_PASSWORD" in missing
     assert "NOTIFICATION_EMAIL" in missing
+
+
+def test_validation_satisfied_by_mistral_key(sample_config_yaml: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Test that MISTRAL_API_KEY satisfies LLM validation when GEMINI_API_KEY is not set."""
+    creds_file = tmp_path / "mock_creds.json"
+    creds_file.write_text("{}", encoding="utf-8")
+
+    monkeypatch.setenv("GITHUB_USERNAME", "alice")
+    monkeypatch.setenv("GITHUB_TOKEN", "ghp_mock")
+    monkeypatch.setenv("GOOGLE_DOC_ID", "doc_123")
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT_JSON", str(creds_file))
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("MISTRAL_API_KEY", "mistral_key_mock")
+
+    cfg = load_config(config_yaml_path=sample_config_yaml, env_path=sample_config_yaml.parent / "non_existent.env")
+    missing_dry = cfg.validate_for_run(dry_run=True)
+    assert missing_dry == []
 
 
 def test_validation_dry_run_exemption(sample_config_yaml: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):

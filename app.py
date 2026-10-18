@@ -157,6 +157,10 @@ def get_default_config() -> Config:
         if hasattr(st, "secrets") and st.secrets:
             if not cfg.llm.api_key and "GEMINI_API_KEY" in st.secrets:
                 cfg.llm.api_key = str(st.secrets["GEMINI_API_KEY"])
+            if not cfg.llm.mistral_api_key and "MISTRAL_API_KEY" in st.secrets:
+                cfg.llm.mistral_api_key = str(st.secrets["MISTRAL_API_KEY"])
+            if "MISTRAL_MODEL" in st.secrets:
+                cfg.llm.mistral_model = str(st.secrets["MISTRAL_MODEL"])
             if not cfg.github.token and "GITHUB_TOKEN" in st.secrets:
                 cfg.github.token = str(st.secrets["GITHUB_TOKEN"])
             if not cfg.email.user and "SMTP_USER" in st.secrets:
@@ -283,6 +287,7 @@ def run_pipeline(
         "html_body": html_body,
         "text_body": text_body,
         "email_sent": email_sent,
+        "notification_email": cfg.email.notification_email,
         "llm_provider": llm_provider,
         "target_field": cfg.app.target_field,
     }
@@ -368,13 +373,16 @@ def main():
             placeholder="e.g. torvalds",
             help="Your GitHub handle to scan for projects",
         )
-        gh_token = st.text_input(
+        has_server_gh_token = bool(default_cfg.github.token)
+        gh_token_input = st.text_input(
             "GitHub Personal Access Token (Optional)",
-            value=default_cfg.github.token or "",
+            value="",
             type="password",
-            placeholder="ghp_...",
-            help="Recommended to avoid rate limits or to access private repositories.",
+            placeholder="Configured on server (leave blank to use)" if has_server_gh_token else "ghp_...",
+            help="Recommended to avoid rate limits or to access private repositories. Leave blank to use server token if configured.",
         )
+        if has_server_gh_token:
+            st.caption("Securely using server-configured GitHub token by default.")
 
         # Section 3: Career Role & AI
         st.subheader("3. Career Domain & AI")
@@ -383,13 +391,30 @@ def main():
             value=default_cfg.app.target_field or "Full-Stack Software Engineering",
             help="e.g. Full-Stack Software Engineering, Cloud & DevOps, AI/ML Engineering",
         )
-        gemini_api_key = st.text_input(
-            "Google Gemini API Key *",
-            value=default_cfg.llm.api_key or "",
+
+        has_server_gemini = bool(default_cfg.llm.api_key)
+        gemini_api_key_input = st.text_input(
+            "Google Gemini API Key" + (" (Primary - Server Configured)" if has_server_gemini else " *"),
+            value="",
             type="password",
-            placeholder="AIzaSy...",
-            help="Your Gemini API key from Google AI Studio",
+            placeholder="Configured on server (leave blank to use, or enter override)" if has_server_gemini else "AIzaSy...",
+            help="Primary LLM. If configured on server, leave blank to use default key securely, or enter your own key to override.",
         )
+        if has_server_gemini:
+            st.caption("Default Gemini key is securely configured on the server.")
+
+        has_server_mistral = bool(default_cfg.llm.mistral_api_key)
+        mistral_api_key_input = st.text_input(
+            "Mistral API Key (Automatic Rate-Limit Fallback)",
+            value="",
+            type="password",
+            placeholder="Configured on server (leave blank to use, or enter override)" if has_server_mistral else "Enter Mistral key for automatic fallback (Optional)",
+            help="Fallback LLM used automatically when Gemini encounters rate limits (HTTP 429 / quota exceeded). Uses the free mistral-small-latest model.",
+        )
+        if has_server_mistral:
+            st.caption("Default Mistral fallback key is securely configured on the server.")
+        else:
+            st.caption("Recommended: Add a Mistral API key so your sync doesn't fail if Gemini rate limits exhaust.")
 
         # Section 4: Email Delivery
         st.subheader("4. Email Notification (Optional)")
@@ -459,10 +484,14 @@ def main():
             if cred_option != "Server credentials.json" and not sa_inline_json:
                 errors.append("Please provide your **Google Service Account credentials**.")
 
+        effective_gh_token = gh_token_input.strip() or (default_cfg.github.token or "")
+        effective_gemini_key = gemini_api_key_input.strip() or (default_cfg.llm.api_key or "")
+        effective_mistral_key = mistral_api_key_input.strip() or (default_cfg.llm.mistral_api_key or "")
+
         if not gh_username.strip():
             errors.append("Please enter a **GitHub Username**.")
-        if not gemini_api_key.strip():
-            errors.append("Please provide a **Google Gemini API Key**.")
+        if not effective_gemini_key and not effective_mistral_key:
+            errors.append("Please provide a **Google Gemini API Key** or **Mistral API Key**.")
 
         if errors:
             for err in errors:
@@ -470,6 +499,7 @@ def main():
             return
 
         # Prepare configuration
+        primary_provider = "gemini" if effective_gemini_key else "mistral"
         runtime_cfg = Config(
             app=AppConfig(
                 name="Resume Buddy",
@@ -485,15 +515,18 @@ def main():
             ),
             github=GitHubConfig(
                 username=gh_username.strip(),
-                token=gh_token.strip(),
+                token=effective_gh_token,
                 skip_forks=True,
                 skip_archived=True,
                 max_repos_to_scan=50,
             ),
             llm=LLMConfig(
-                provider="gemini",
-                model="gemini-3.8-flash",
-                api_key=gemini_api_key.strip(),
+                provider=primary_provider,
+                model=default_cfg.llm.model or "gemini-3.8-flash",
+                api_key=effective_gemini_key,
+                mistral_api_key=effective_mistral_key,
+                mistral_model=default_cfg.llm.mistral_model or "mistral-small-latest",
+                fallback_provider="mistral" if (effective_gemini_key and effective_mistral_key) else None,
             ),
             email=SMTPConfig(
                 host=default_cfg.email.host,
@@ -798,7 +831,8 @@ def main():
         with tab7:
             st.subheader("Email Digest Preview")
             if email_sent:
-                st.success(f"Email digest sent to **{runtime_cfg.email.notification_email}**.")
+                notif_dest = results.get("notification_email") or "your notification email"
+                st.success(f"Email digest sent to **{notif_dest}**.")
 
             sub_tab1, sub_tab2 = st.tabs(["HTML Preview", "Plain Text"])
             with sub_tab1:

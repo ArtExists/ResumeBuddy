@@ -16,6 +16,8 @@ github:
 llm:
   provider: "gemini"
   model: "gemini-3.8-flash"
+  mistral_model: "mistral-small-latest"
+  fallback_provider: "mistral"
   max_retries: 2
   retry_delay_seconds: 2.0
 

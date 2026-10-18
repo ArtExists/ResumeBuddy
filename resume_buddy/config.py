@@ -51,6 +51,9 @@ class LLMConfig(BaseModel):
     api_key: str = ""
     max_retries: int = 2
     retry_delay_seconds: float = 2.0
+    mistral_api_key: str = ""
+    mistral_model: str = "mistral-small-latest"
+    fallback_provider: Optional[str] = "mistral"
 
 
 class SMTPConfig(BaseModel):
@@ -91,8 +94,8 @@ class Config(BaseModel):
             if not (has_file or has_content):
                 missing.append("GOOGLE_SERVICE_ACCOUNT_JSON (file or inline content)")
 
-        if not self.llm.api_key:
-            missing.append("GEMINI_API_KEY")
+        if not self.llm.api_key and not self.llm.mistral_api_key:
+            missing.append("GEMINI_API_KEY (or MISTRAL_API_KEY)")
 
         if not dry_run:
             if not self.email.user:
@@ -131,6 +134,9 @@ class Config(BaseModel):
                 "provider": self.llm.provider,
                 "model": self.llm.model,
                 "api_key": mask_secret(self.llm.api_key, 4),
+                "mistral_api_key": mask_secret(self.llm.mistral_api_key, 4),
+                "mistral_model": self.llm.mistral_model,
+                "fallback_provider": self.llm.fallback_provider,
                 "max_retries": self.llm.max_retries,
                 "retry_delay_seconds": self.llm.retry_delay_seconds,
             },
@@ -231,6 +237,9 @@ def load_config(
         provider=os.getenv("LLM_PROVIDER", llm_data.get("provider", "gemini")),
         model=os.getenv("LLM_MODEL", llm_data.get("model", "gemini-3.8-flash")),
         api_key=os.getenv("GEMINI_API_KEY", os.getenv("LLM_API_KEY", llm_data.get("api_key", ""))),
+        mistral_api_key=os.getenv("MISTRAL_API_KEY", llm_data.get("mistral_api_key", "")),
+        mistral_model=os.getenv("MISTRAL_MODEL", llm_data.get("mistral_model", "mistral-small-latest")),
+        fallback_provider=os.getenv("LLM_FALLBACK_PROVIDER", llm_data.get("fallback_provider", "mistral")),
         max_retries=int(os.getenv("LLM_MAX_RETRIES", str(llm_data.get("max_retries", 2)))),
         retry_delay_seconds=float(
             os.getenv("LLM_RETRY_DELAY", str(llm_data.get("retry_delay_seconds", 2.0)))

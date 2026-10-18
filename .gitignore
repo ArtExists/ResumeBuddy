@@ -4,7 +4,6 @@
 credentials.json
 token.json
 client_secret*.json
-.env.example
 
 # State / Runtime Data
 synced_projects.json
