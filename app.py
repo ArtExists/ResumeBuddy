@@ -11,8 +11,14 @@ import io
 import json
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import Optional
+
+# Ensure the local repository root takes precedence over any pre-installed site-packages
+_REPO_ROOT = str(Path(__file__).resolve().parent)
+if _REPO_ROOT not in sys.path or sys.path[0] != _REPO_ROOT:
+    sys.path.insert(0, _REPO_ROOT)
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -155,20 +161,20 @@ def get_default_config() -> Config:
     # Fallback to Streamlit secrets if running in cloud (e.g. share.streamlit.io)
     try:
         if hasattr(st, "secrets") and st.secrets:
-            if not cfg.llm.api_key and "GEMINI_API_KEY" in st.secrets:
-                cfg.llm.api_key = str(st.secrets["GEMINI_API_KEY"])
-            if not cfg.llm.mistral_api_key and "MISTRAL_API_KEY" in st.secrets:
-                cfg.llm.mistral_api_key = str(st.secrets["MISTRAL_API_KEY"])
+            if not getattr(cfg.llm, "api_key", None) and "GEMINI_API_KEY" in st.secrets:
+                setattr(cfg.llm, "api_key", str(st.secrets["GEMINI_API_KEY"]))
+            if not getattr(cfg.llm, "mistral_api_key", None) and "MISTRAL_API_KEY" in st.secrets:
+                setattr(cfg.llm, "mistral_api_key", str(st.secrets["MISTRAL_API_KEY"]))
             if "MISTRAL_MODEL" in st.secrets:
-                cfg.llm.mistral_model = str(st.secrets["MISTRAL_MODEL"])
-            if not cfg.github.token and "GITHUB_TOKEN" in st.secrets:
-                cfg.github.token = str(st.secrets["GITHUB_TOKEN"])
-            if not cfg.email.user and "SMTP_USER" in st.secrets:
-                cfg.email.user = str(st.secrets["SMTP_USER"])
-            if not cfg.email.password and "SMTP_PASSWORD" in st.secrets:
-                cfg.email.password = str(st.secrets["SMTP_PASSWORD"])
-            if not cfg.email.notification_email and "NOTIFICATION_EMAIL" in st.secrets:
-                cfg.email.notification_email = str(st.secrets["NOTIFICATION_EMAIL"])
+                setattr(cfg.llm, "mistral_model", str(st.secrets["MISTRAL_MODEL"]))
+            if not getattr(cfg.github, "token", None) and "GITHUB_TOKEN" in st.secrets:
+                setattr(cfg.github, "token", str(st.secrets["GITHUB_TOKEN"]))
+            if not getattr(cfg.email, "user", None) and "SMTP_USER" in st.secrets:
+                setattr(cfg.email, "user", str(st.secrets["SMTP_USER"]))
+            if not getattr(cfg.email, "password", None) and "SMTP_PASSWORD" in st.secrets:
+                setattr(cfg.email, "password", str(st.secrets["SMTP_PASSWORD"]))
+            if not getattr(cfg.email, "notification_email", None) and "NOTIFICATION_EMAIL" in st.secrets:
+                setattr(cfg.email, "notification_email", str(st.secrets["NOTIFICATION_EMAIL"]))
     except Exception:
         pass
 
@@ -392,7 +398,7 @@ def main():
             help="e.g. Full-Stack Software Engineering, Cloud & DevOps, AI/ML Engineering",
         )
 
-        has_server_gemini = bool(default_cfg.llm.api_key)
+        has_server_gemini = bool(getattr(default_cfg.llm, "api_key", ""))
         gemini_api_key_input = st.text_input(
             "Google Gemini API Key" + (" (Primary - Server Configured)" if has_server_gemini else " *"),
             value="",
@@ -403,7 +409,7 @@ def main():
         if has_server_gemini:
             st.caption("Default Gemini key is securely configured on the server.")
 
-        has_server_mistral = bool(default_cfg.llm.mistral_api_key)
+        has_server_mistral = bool(getattr(default_cfg.llm, "mistral_api_key", ""))
         mistral_api_key_input = st.text_input(
             "Mistral API Key (Automatic Rate-Limit Fallback)",
             value="",
@@ -484,9 +490,9 @@ def main():
             if cred_option != "Server credentials.json" and not sa_inline_json:
                 errors.append("Please provide your **Google Service Account credentials**.")
 
-        effective_gh_token = gh_token_input.strip() or (default_cfg.github.token or "")
-        effective_gemini_key = gemini_api_key_input.strip() or (default_cfg.llm.api_key or "")
-        effective_mistral_key = mistral_api_key_input.strip() or (default_cfg.llm.mistral_api_key or "")
+        effective_gh_token = gh_token_input.strip() or (getattr(default_cfg.github, "token", "") or "")
+        effective_gemini_key = gemini_api_key_input.strip() or (getattr(default_cfg.llm, "api_key", "") or "")
+        effective_mistral_key = mistral_api_key_input.strip() or (getattr(default_cfg.llm, "mistral_api_key", "") or "")
 
         if not gh_username.strip():
             errors.append("Please enter a **GitHub Username**.")
@@ -500,6 +506,17 @@ def main():
 
         # Prepare configuration
         primary_provider = "gemini" if effective_gemini_key else "mistral"
+        llm_kwargs = {
+            "provider": primary_provider,
+            "model": getattr(default_cfg.llm, "model", "gemini-3.8-flash") or "gemini-3.8-flash",
+            "api_key": effective_gemini_key,
+        }
+        if effective_mistral_key:
+            llm_kwargs["mistral_api_key"] = effective_mistral_key
+            llm_kwargs["mistral_model"] = getattr(default_cfg.llm, "mistral_model", "mistral-small-latest") or "mistral-small-latest"
+            if effective_gemini_key:
+                llm_kwargs["fallback_provider"] = "mistral"
+
         runtime_cfg = Config(
             app=AppConfig(
                 name="Resume Buddy",
@@ -520,14 +537,7 @@ def main():
                 skip_archived=True,
                 max_repos_to_scan=50,
             ),
-            llm=LLMConfig(
-                provider=primary_provider,
-                model=default_cfg.llm.model or "gemini-3.8-flash",
-                api_key=effective_gemini_key,
-                mistral_api_key=effective_mistral_key,
-                mistral_model=default_cfg.llm.mistral_model or "mistral-small-latest",
-                fallback_provider="mistral" if (effective_gemini_key and effective_mistral_key) else None,
-            ),
+            llm=LLMConfig(**llm_kwargs),
             email=SMTPConfig(
                 host=default_cfg.email.host,
                 port=default_cfg.email.port,

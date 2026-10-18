@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "resume-buddy"
-version = "0.1.0"
+version = "0.1.1"
 description = "Automated assistant that syncs GitHub repos to your resume and suggests industry trends."
 readme = "README.md"
 requires-python = ">=3.11"

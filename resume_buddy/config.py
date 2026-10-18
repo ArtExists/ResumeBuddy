@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Optional
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # Base directory for the repository root
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -46,6 +46,8 @@ class GitHubConfig(BaseModel):
 
 
 class LLMConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     provider: str = "gemini"
     model: str = "gemini-3.8-flash"
     api_key: str = ""

@@ -55,6 +55,8 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch):
         "GOOGLE_SERVICE_ACCOUNT_JSON",
         "GOOGLE_SERVICE_ACCOUNT_JSON_CONTENT",
         "GEMINI_API_KEY",
+        "MISTRAL_API_KEY",
+        "MISTRAL_MODEL",
         "SMTP_HOST",
         "SMTP_PORT",
         "SMTP_USER",
