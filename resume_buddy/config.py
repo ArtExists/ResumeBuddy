@@ -49,7 +49,7 @@ class LLMConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     provider: str = "gemini"
-    model: str = "gemini-2.0-flash"
+    model: str = "gemini-3.8-flash"
     api_key: str = ""
     max_retries: int = 2
     retry_delay_seconds: float = 2.0
@@ -237,7 +237,7 @@ def load_config(
     llm_data = yaml_data.get("llm", {})
     llm_cfg = LLMConfig(
         provider=os.getenv("LLM_PROVIDER", llm_data.get("provider", "gemini")),
-        model=os.getenv("LLM_MODEL", llm_data.get("model", "gemini-2.0-flash")),
+        model=os.getenv("LLM_MODEL", llm_data.get("model", "gemini-3.8-flash")),
         api_key=os.getenv("GEMINI_API_KEY", os.getenv("LLM_API_KEY", llm_data.get("api_key", ""))),
         mistral_api_key=os.getenv("MISTRAL_API_KEY", llm_data.get("mistral_api_key", "")),
         mistral_model=os.getenv("MISTRAL_MODEL", llm_data.get("mistral_model", "mistral-small-latest")),

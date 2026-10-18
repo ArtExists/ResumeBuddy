@@ -508,7 +508,7 @@ def main():
         primary_provider = "gemini" if effective_gemini_key else "mistral"
         llm_kwargs = {
             "provider": primary_provider,
-            "model": getattr(default_cfg.llm, "model", "gemini-2.0-flash") or "gemini-2.0-flash",
+            "model": getattr(default_cfg.llm, "model", "gemini-3.8-flash") or "gemini-3.8-flash",
             "api_key": effective_gemini_key,
         }
         if effective_mistral_key:

@@ -53,7 +53,7 @@ class GeminiProvider(LLMProvider):
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.0-flash",
+        model: str = "gemini-3.8-flash",
         max_retries: int = 2,
         retry_delay_seconds: float = 2.0,
     ) -> None:
