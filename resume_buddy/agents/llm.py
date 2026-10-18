@@ -53,7 +53,7 @@ class GeminiProvider(LLMProvider):
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-3.8-flash",
+        model: str = "gemini-2.0-flash",
         max_retries: int = 2,
         retry_delay_seconds: float = 2.0,
     ) -> None:
@@ -128,6 +128,10 @@ class GeminiProvider(LLMProvider):
                 if "api key" in err_str or "unauthenticated" in err_str or "401" in err_str:
                     raise LLMAuthError(f"Gemini API authentication failed: {e}") from e
 
+                # Treat permission denied / bad model name as a rate-limit class error so fallback triggers
+                if "permission_denied" in err_str or "403" in err_str or "model not found" in err_str or "not found" in err_str:
+                    raise LLMRateLimitError(f"Gemini API permission denied or model unavailable: {e}") from e
+
                 # If search grounding failed due to quota/429/plan, fall back without search tool
                 if tools and ("quota" in err_str or "resource_exhausted" in err_str or "429" in err_str):
                     logger.warning(
@@ -148,9 +152,16 @@ class GeminiProvider(LLMProvider):
                 time.sleep(self.retry_delay_seconds * (attempt ** 1.5))
 
         err_str = str(last_exception).lower()
-        if "quota" in err_str or "resource_exhausted" in err_str or "429" in err_str:
+        if (
+            "quota" in err_str
+            or "resource_exhausted" in err_str
+            or "429" in err_str
+            or "permission_denied" in err_str
+            or "403" in err_str
+            or "not found" in err_str
+        ):
             raise LLMRateLimitError(
-                f"Gemini API rate limit or quota exceeded after {self.max_retries + 1} attempts: {last_exception}"
+                f"Gemini API unavailable after {self.max_retries + 1} attempts: {last_exception}"
             ) from last_exception
 
         raise LLMError(
