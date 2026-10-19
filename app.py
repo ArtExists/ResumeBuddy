@@ -409,18 +409,29 @@ def main():
         if has_server_gemini:
             st.caption("Default Gemini key is securely configured on the server.")
 
-        has_server_mistral = bool(getattr(default_cfg.llm, "mistral_api_key", ""))
-        mistral_api_key_input = st.text_input(
-            "Mistral API Key (Automatic Rate-Limit Fallback)",
+        has_server_openrouter = bool(getattr(default_cfg.llm, "openrouter_api_key", ""))
+        openrouter_api_key_input = st.text_input(
+            "OpenRouter API Key (1st Fallback)" + (" (Server Configured)" if has_server_openrouter else " (Recommended)"),
             value="",
             type="password",
-            placeholder="Configured on server (leave blank to use, or enter override)" if has_server_mistral else "Enter Mistral key for automatic fallback (Optional)",
-            help="Fallback LLM used automatically when Gemini encounters rate limits (HTTP 429 / quota exceeded). Uses the free mistral-small-latest model.",
+            placeholder="Configured on server (leave blank to use, or enter override)" if has_server_openrouter else "sk-or-...",
+            help="Free OpenRouter key used as 1st fallback when Gemini fails. Provides access to free Gemini/Llama/Mistral models. Get one at openrouter.ai.",
+        )
+        if has_server_openrouter:
+            st.caption("Default OpenRouter fallback key is securely configured on the server.")
+        else:
+            st.caption("Recommended: Get a free key at openrouter.ai — used when Gemini rate limits exhaust.")
+
+        has_server_mistral = bool(getattr(default_cfg.llm, "mistral_api_key", ""))
+        mistral_api_key_input = st.text_input(
+            "Mistral API Key (2nd Fallback)",
+            value="",
+            type="password",
+            placeholder="Configured on server (leave blank to use, or enter override)" if has_server_mistral else "Enter Mistral key for final fallback (Optional)",
+            help="Final fallback LLM used when both Gemini and OpenRouter fail. Uses mistral-small-latest.",
         )
         if has_server_mistral:
             st.caption("Default Mistral fallback key is securely configured on the server.")
-        else:
-            st.caption("Recommended: Add a Mistral API key so your sync doesn't fail if Gemini rate limits exhaust.")
 
         # Section 4: Email Delivery
         st.subheader("4. Email Notification (Optional)")
@@ -492,30 +503,40 @@ def main():
 
         effective_gh_token = gh_token_input.strip() or (getattr(default_cfg.github, "token", "") or "")
         effective_gemini_key = gemini_api_key_input.strip() or (getattr(default_cfg.llm, "api_key", "") or "")
+        effective_openrouter_key = openrouter_api_key_input.strip() or (getattr(default_cfg.llm, "openrouter_api_key", "") or "")
         effective_mistral_key = mistral_api_key_input.strip() or (getattr(default_cfg.llm, "mistral_api_key", "") or "")
 
         if not gh_username.strip():
             errors.append("Please enter a **GitHub Username**.")
-        if not effective_gemini_key and not effective_mistral_key:
-            errors.append("Please provide a **Google Gemini API Key** or **Mistral API Key**.")
+        if not effective_gemini_key and not effective_openrouter_key and not effective_mistral_key:
+            errors.append("Please provide a **Google Gemini API Key**, **OpenRouter API Key**, or **Mistral API Key**.")
 
         if errors:
             for err in errors:
                 st.error(err)
             return
 
-        # Prepare configuration
-        primary_provider = "gemini" if effective_gemini_key else "mistral"
+        # Prepare configuration — determine primary provider
+        if effective_gemini_key:
+            primary_provider = "gemini"
+        elif effective_openrouter_key:
+            primary_provider = "openrouter"
+        else:
+            primary_provider = "mistral"
+
         llm_kwargs = {
             "provider": primary_provider,
             "model": getattr(default_cfg.llm, "model", "gemini-3.8-flash") or "gemini-3.8-flash",
             "api_key": effective_gemini_key,
         }
+        if effective_openrouter_key:
+            llm_kwargs["openrouter_api_key"] = effective_openrouter_key
+            llm_kwargs["openrouter_model"] = getattr(default_cfg.llm, "openrouter_model", None) or "google/gemini-2.0-flash-exp:free"
         if effective_mistral_key:
             llm_kwargs["mistral_api_key"] = effective_mistral_key
             llm_kwargs["mistral_model"] = getattr(default_cfg.llm, "mistral_model", "mistral-small-latest") or "mistral-small-latest"
-            if effective_gemini_key:
-                llm_kwargs["fallback_provider"] = "mistral"
+        if effective_gemini_key and (effective_openrouter_key or effective_mistral_key):
+            llm_kwargs["fallback_provider"] = "mistral"
 
         runtime_cfg = Config(
             app=AppConfig(

@@ -263,6 +263,124 @@ class MistralProvider(LLMProvider):
         ) from last_exception
 
 
+class OpenRouterProvider(LLMProvider):
+    """OpenRouter.ai implementation — OpenAI-compatible aggregator supporting many free models.
+
+    Recommended free models (as of 2025):
+      - google/gemini-2.0-flash-exp:free
+      - google/gemini-flash-1.5:free
+      - mistralai/mistral-7b-instruct:free
+      - meta-llama/llama-3.1-8b-instruct:free
+      - nousresearch/hermes-3-llama-3.1-405b:free
+    """
+
+    DEFAULT_MODEL = "google/gemini-2.0-flash-exp:free"
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str = DEFAULT_MODEL,
+        max_retries: int = 2,
+        retry_delay_seconds: float = 2.0,
+        app_name: str = "ResumeBuddy",
+    ) -> None:
+        if not api_key:
+            raise LLMAuthError("OPENROUTER_API_KEY must be provided for OpenRouterProvider.")
+        self.api_key = api_key
+        self.model = model
+        self.max_retries = max_retries
+        self.retry_delay_seconds = retry_delay_seconds
+        self.app_name = app_name
+
+    def generate(
+        self,
+        prompt: str,
+        system_instruction: Optional[str] = None,
+        json_mode: bool = False,
+        use_search: bool = False,
+    ) -> str:
+        """Call OpenRouter chat completions endpoint with retries."""
+        import httpx
+
+        messages: list[dict[str, str]] = []
+        if system_instruction:
+            messages.append({"role": "system", "content": system_instruction})
+        messages.append({"role": "user", "content": prompt})
+
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0.2,
+        }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://resumebuddy.streamlit.app",
+            "X-Title": self.app_name,
+        }
+
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        last_exception: Optional[Exception] = None
+
+        for attempt in range(1, self.max_retries + 2):
+            try:
+                logger.info(
+                    "Calling OpenRouter model '%s' (attempt %d/%d)...",
+                    self.model,
+                    attempt,
+                    self.max_retries + 1,
+                )
+                with httpx.Client(timeout=60.0) as client:
+                    resp = client.post(url, json=payload, headers=headers)
+
+                if resp.status_code in (401, 403):
+                    raise LLMAuthError(f"OpenRouter authentication failed (HTTP {resp.status_code}): {resp.text}")
+
+                if resp.status_code == 429:
+                    raise LLMRateLimitError(f"OpenRouter rate limit exceeded (HTTP 429): {resp.text}")
+
+                if resp.status_code >= 400:
+                    raise LLMError(f"OpenRouter API error (HTTP {resp.status_code}): {resp.text}")
+
+                data = resp.json()
+
+                # OpenRouter wraps errors inside a 200 response in some cases
+                if "error" in data:
+                    err = data["error"]
+                    code = err.get("code", 0)
+                    msg = err.get("message", str(err))
+                    if code in (401, 403):
+                        raise LLMAuthError(f"OpenRouter authentication error: {msg}")
+                    if code == 429:
+                        raise LLMRateLimitError(f"OpenRouter rate limit: {msg}")
+                    raise LLMError(f"OpenRouter returned error: {msg}")
+
+                choices = data.get("choices", [])
+                if not choices:
+                    raise LLMError("OpenRouter returned empty choices list.")
+
+                content = choices[0].get("message", {}).get("content", "")
+                if not content:
+                    raise LLMError("OpenRouter returned empty message content.")
+                return content
+
+            except (LLMAuthError, LLMRateLimitError):
+                raise
+            except Exception as e:
+                last_exception = e
+                logger.warning("OpenRouter API call failed on attempt %d: %s", attempt, e)
+
+            if attempt <= self.max_retries:
+                time.sleep(self.retry_delay_seconds * (attempt ** 1.5))
+
+        raise LLMError(
+            f"OpenRouter API call failed after {self.max_retries + 1} attempts: {last_exception}"
+        ) from last_exception
+
+
 class FallbackLLMProvider(LLMProvider):
     """Orchestrates a primary provider with an automatic fallback on failure or rate limits."""
 
@@ -352,14 +470,18 @@ class FakeLLMProvider(LLMProvider):
 
 
 def get_llm_provider(config: LLMConfig) -> LLMProvider:
-    """Factory creating an LLMProvider based on configuration, enabling automatic fallback."""
+    """Factory creating an LLMProvider based on configuration, with up to 3-tier fallback.
+
+    Fallback chain (when keys are available): Gemini → OpenRouter → Mistral
+    """
     provider_type = config.provider.strip().lower()
 
     if provider_type in ("fake", "mock"):
         return FakeLLMProvider()
 
     gemini_key = config.api_key.strip()
-    mistral_key = config.mistral_api_key.strip()
+    mistral_key = getattr(config, "mistral_api_key", "").strip()
+    openrouter_key = getattr(config, "openrouter_api_key", "").strip()
 
     gemini_inst: Optional[GeminiProvider] = None
     if gemini_key:
@@ -374,42 +496,83 @@ def get_llm_provider(config: LLMConfig) -> LLMProvider:
     if mistral_key:
         mistral_inst = MistralProvider(
             api_key=mistral_key,
-            model=config.mistral_model or "mistral-small-latest",
+            model=getattr(config, "mistral_model", None) or "mistral-small-latest",
             max_retries=config.max_retries,
             retry_delay_seconds=config.retry_delay_seconds,
         )
 
+    openrouter_inst: Optional[OpenRouterProvider] = None
+    if openrouter_key:
+        openrouter_model = getattr(config, "openrouter_model", None) or OpenRouterProvider.DEFAULT_MODEL
+        openrouter_inst = OpenRouterProvider(
+            api_key=openrouter_key,
+            model=openrouter_model,
+            max_retries=config.max_retries,
+            retry_delay_seconds=config.retry_delay_seconds,
+        )
+
+    # Explicit provider overrides
+    if provider_type == "openrouter":
+        if not openrouter_inst:
+            raise LLMAuthError("OPENROUTER_API_KEY must be provided for OpenRouter provider.")
+        return openrouter_inst
+
     if provider_type == "mistral":
         if not mistral_inst:
             raise LLMAuthError("MISTRAL_API_KEY must be provided for Mistral provider.")
-        if gemini_inst and config.fallback_provider == "gemini":
-            return FallbackLLMProvider(
-                primary=mistral_inst,
-                fallback=gemini_inst,
-                primary_name="Mistral",
-                fallback_name="Gemini",
-            )
         return mistral_inst
 
-    # If Gemini is primary and Mistral fallback key is available, wrap with FallbackLLMProvider
-    if gemini_inst and mistral_inst and config.fallback_provider == "mistral":
-        logger.info("Configured Gemini as primary LLM with automatic Mistral fallback on rate limits.")
-        return FallbackLLMProvider(
+    # Build fallback chain: Gemini → OpenRouter → Mistral
+    # Collect available fallbacks in priority order
+    fallbacks: list[tuple[LLMProvider, str]] = []
+    if openrouter_inst:
+        fallbacks.append((openrouter_inst, "OpenRouter"))
+    if mistral_inst:
+        fallbacks.append((mistral_inst, "Mistral"))
+
+    if gemini_inst and fallbacks:
+        # Chain fallbacks: wrap right-to-left so first fallback is tried first
+        current_fallback, current_name = fallbacks[-1]
+        for fb_provider, fb_name in reversed(fallbacks[:-1]):
+            current_fallback = FallbackLLMProvider(
+                primary=fb_provider,
+                fallback=current_fallback,
+                primary_name=fb_name,
+                fallback_name=current_name,
+            )
+            current_name = f"{fb_name}+{current_name}"
+        provider = FallbackLLMProvider(
             primary=gemini_inst,
-            fallback=mistral_inst,
+            fallback=current_fallback,
             primary_name="Gemini",
-            fallback_name="Mistral",
+            fallback_name=fallbacks[0][1],
         )
+        logger.info(
+            "LLM chain: Gemini → %s",
+            " → ".join(name for _, name in fallbacks),
+        )
+        return provider
 
     if gemini_inst:
         return gemini_inst
 
+    if openrouter_inst:
+        logger.info("Using OpenRouter as primary LLM.")
+        if mistral_inst:
+            return FallbackLLMProvider(
+                primary=openrouter_inst,
+                fallback=mistral_inst,
+                primary_name="OpenRouter",
+                fallback_name="Mistral",
+            )
+        return openrouter_inst
+
     if mistral_inst:
-        logger.info("No Gemini API key provided; using Mistral as primary LLM.")
+        logger.info("Using Mistral as primary LLM (no other keys provided).")
         return mistral_inst
 
-    if provider_type == "gemini":
-        raise LLMAuthError("GEMINI_API_KEY (or MISTRAL_API_KEY fallback) must be provided.")
-
-    raise ValueError(f"Unsupported LLM provider: {config.provider}")
+    raise LLMAuthError(
+        "No API key provided. Please supply at least one of: "
+        "GEMINI_API_KEY, OPENROUTER_API_KEY, or MISTRAL_API_KEY."
+    )
 
