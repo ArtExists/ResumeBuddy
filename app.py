@@ -451,16 +451,15 @@ def main():
             "Recipient Email",
             value=default_cfg.email.notification_email or "",
             placeholder="developer@example.com",
-            help="Email address where the sync report digest will be delivered",
-            disabled=not smtp_configured,
+            help="Email address to send the sync report to. Can be any address — overrides the server default.",
         )
         send_email_checkbox = st.checkbox(
             "Send email report upon completion",
-            value=smtp_configured,  # auto-check when SMTP is server-configured
+            value=smtp_configured,
             disabled=not smtp_configured,
             help="If checked, sends an email digest via SMTP. If unchecked, previews results in UI only.",
         )
-        if smtp_configured and not notif_email.strip():
+        if smtp_configured and send_email_checkbox and not notif_email.strip():
             st.warning("Enter a recipient email address above, or email will be skipped.")
 
         # Section 5: Scan Options
