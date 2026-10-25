@@ -268,10 +268,16 @@ def run_pipeline(
                 dry_run=False,
             )
             email_sent = True
-        else:
+        elif not cfg.email.notification_email:
             status_container.warning(
-                "Email delivery skipped: SMTP credentials are not configured on this instance. "
-                "You can view the complete rendered report in the 'Email Preview' tab."
+                "Email delivery skipped: no recipient email address was provided. "
+                "Enter your email in the 'Recipient Email' field in the sidebar."
+            )
+        else:
+            status_container.error(
+                "Email delivery failed: SMTP credentials (SMTP_USER / SMTP_PASSWORD) are not "
+                "configured on this server instance. Contact the instance owner or add them to "
+                "Streamlit secrets. The full report is still available in the 'Email Preview' tab."
             )
 
     # Record state if new repositories found and not preview
@@ -446,12 +452,16 @@ def main():
             value=default_cfg.email.notification_email or "",
             placeholder="developer@example.com",
             help="Email address where the sync report digest will be delivered",
+            disabled=not smtp_configured,
         )
         send_email_checkbox = st.checkbox(
             "Send email report upon completion",
-            value=False,
+            value=smtp_configured,  # auto-check when SMTP is server-configured
+            disabled=not smtp_configured,
             help="If checked, sends an email digest via SMTP. If unchecked, previews results in UI only.",
         )
+        if smtp_configured and not notif_email.strip():
+            st.warning("Enter a recipient email address above, or email will be skipped.")
 
         # Section 5: Scan Options
         st.subheader("5. Scan Options")
