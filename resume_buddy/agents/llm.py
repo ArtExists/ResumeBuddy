@@ -267,14 +267,14 @@ class OpenRouterProvider(LLMProvider):
     """OpenRouter.ai implementation — OpenAI-compatible aggregator supporting many free models.
 
     Recommended free models (as of 2025):
-      - google/gemini-2.0-flash-exp:free
-      - google/gemini-flash-1.5:free
+      - openrouter/free           (auto-routes to best available free model — RECOMMENDED)
+      - google/gemma-4-31b-it:free
+      - nvidia/nemotron-3.5-lightning:free
       - mistralai/mistral-7b-instruct:free
       - meta-llama/llama-3.1-8b-instruct:free
-      - nousresearch/hermes-3-llama-3.1-405b:free
     """
 
-    DEFAULT_MODEL = "google/gemini-2.0-flash-exp:free"
+    DEFAULT_MODEL = "openrouter/free"
 
     def __init__(
         self,

@@ -56,7 +56,7 @@ class LLMConfig(BaseModel):
     mistral_api_key: str = ""
     mistral_model: str = "mistral-small-latest"
     openrouter_api_key: str = ""
-    openrouter_model: str = "google/gemini-2.0-flash-exp:free"
+    openrouter_model: str = "openrouter/free"
     fallback_provider: Optional[str] = "mistral"
 
 
@@ -244,7 +244,7 @@ def load_config(
         mistral_api_key=os.getenv("MISTRAL_API_KEY", llm_data.get("mistral_api_key", "")),
         mistral_model=os.getenv("MISTRAL_MODEL", llm_data.get("mistral_model", "mistral-small-latest")),
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", llm_data.get("openrouter_api_key", "")),
-        openrouter_model=os.getenv("OPENROUTER_MODEL", llm_data.get("openrouter_model", "google/gemini-2.0-flash-exp:free")),
+        openrouter_model=os.getenv("OPENROUTER_MODEL", llm_data.get("openrouter_model", "openrouter/free")),
         fallback_provider=os.getenv("LLM_FALLBACK_PROVIDER", llm_data.get("fallback_provider", "mistral")),
         max_retries=int(os.getenv("LLM_MAX_RETRIES", str(llm_data.get("max_retries", 2)))),
         retry_delay_seconds=float(
